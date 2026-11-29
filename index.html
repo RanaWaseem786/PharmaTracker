@@ -3719,6 +3719,12 @@ function changeSiteLanguage(language){
             </div>
             <div class="card">
                 <div class="card-header">
+                    <div><div class="card-title">Company Group Distribution</div><div class="card-sub">Performance share by company group</div></div>
+                </div>
+                <div class="chart-wrap"><canvas id="chartCompanyGroupPie" width="497" height="260" style="display: block; box-sizing: border-box; height: 260px; width: 497px;"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
                     <div><div class="card-title" id="topProductsTitle">Top 5 Products</div><div class="card-sub">By net revenue</div></div>
                 </div>
                 <div class="chart-wrap"><canvas id="chartTopProducts" width="497" height="260" style="display: block; box-sizing: border-box; height: 260px; width: 497px;"></canvas></div>
@@ -3731,9 +3737,9 @@ function changeSiteLanguage(language){
             </div>
             <div class="card">
                 <div class="card-header">
-                    <div><div class="card-title">Company Group Distribution</div><div class="card-sub">Performance share by company group</div></div>
+                    <div><div class="card-title">Monthly Sales Comparison</div><div class="card-sub">Compare monthly sales across all available years</div></div>
                 </div>
-                <div class="chart-wrap"><canvas id="chartCompanyGroupPie" width="497" height="260" style="display: block; box-sizing: border-box; height: 260px; width: 497px;"></canvas></div>
+                <div class="chart-wrap"><canvas id="chartMonthlyComparison"></canvas></div>
             </div>
         </div>
 
@@ -8586,6 +8592,131 @@ function buildTrendSeries(data) {
 
 function updateCharts() {
     const data = getBaseData();
+
+    // Monthly sales comparison across every year available in the imported data.
+    // Keep the dashboard's company/group/region/booking-man/search filters, while
+    // ignoring the selected period so all available calendar years can be compared.
+    const comparisonTotals = new Map();
+    const comparisonRegion = document.getElementById('fRegion')?.value || '';
+    const comparisonMan = document.getElementById('fBookingMan')?.value || '';
+    const comparisonSearch = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+
+    for (let i = 0; i < rawData.length; i++) {
+        const row = rawData[i];
+        const fileInfo = uploadedFiles.get(fileRowMap.get(i));
+        if (fileInfo && fileInfo.disabled) continue;
+        if (globalCompany && row.companyName !== globalCompany) continue;
+        if (globalCompanyGroup && row.companyGroup !== globalCompanyGroup) continue;
+        if (comparisonRegion && row.regionName !== comparisonRegion) continue;
+        if (comparisonMan && row.bookingMan !== comparisonMan) continue;
+        if (comparisonSearch) {
+            const searchable = [row.invoiceId, row.customerName, row.companyName, row.companyGroup,
+                row.itemName, row.bookingMan, row.regionName].join(' ').toLowerCase();
+            if (!searchable.includes(comparisonSearch)) continue;
+        }
+
+        const dateText = String(row.invoiceDate || row.date || '');
+        const dateMatch = dateText.match(/^(\d{4})-(\d{1,2})/);
+        if (!dateMatch) continue;
+        const year = Number(dateMatch[1]);
+        const month = Number(dateMatch[2]) - 1;
+        if (!Number.isInteger(year) || month < 0 || month > 11) continue;
+
+        if (!comparisonTotals.has(year)) comparisonTotals.set(year, Array(12).fill(0));
+        comparisonTotals.get(year)[month] += Number(row.netAmount) || 0;
+    }
+
+    const comparisonYears = [...comparisonTotals.keys()].sort((a, b) => a - b);
+    const comparisonColors = [
+        '#d4af6a', '#58a6ff', '#3fb950', '#c084fc', '#f97366',
+        '#22c1c3', '#f0b35a', '#e879b0', '#8b9cf6', '#a3a3a3'
+    ];
+    const compactSalesValue = value => {
+        const n = Number(value) || 0;
+        const trim = number => number.toFixed(1).replace(/\.0$/, '');
+        if (Math.abs(n) >= 1000000) return `Rs ${trim(n / 1000000)}M`;
+        if (Math.abs(n) >= 1000) return `Rs ${trim(n / 1000)}K`;
+        return `Rs ${Math.round(n).toLocaleString('en-PK')}`;
+    };
+
+    destroyChart('chartMonthlyComparison');
+    const comparisonCanvas = document.getElementById('chartMonthlyComparison');
+    if (comparisonCanvas) {
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#8b949e';
+        new Chart(comparisonCanvas, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: comparisonYears.map((year, index) => ({
+                    label: String(year),
+                    data: comparisonTotals.get(year),
+                    backgroundColor: comparisonColors[index % comparisonColors.length],
+                    borderColor: comparisonColors[index % comparisonColors.length],
+                    borderWidth: 1,
+                    borderRadius: 3,
+                    maxBarThickness: 24,
+                    categoryPercentage: 0.92,
+                    barPercentage: 0.92
+                }))
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                layout: { padding: { top: comparisonYears.length > 5 ? 54 : 28 } },
+                plugins: {
+                    legend: {
+                        display: true, position: 'top',
+                        labels: { color: muted, usePointStyle: true, boxWidth: 9, padding: 10 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: context => `${context.dataset.label}: ${compactSalesValue(context.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: muted, maxRotation: 45, minRotation: 0 } },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(212,175,90,0.08)' },
+                        ticks: { color: muted, callback: value => compactSalesValue(value) }
+                    }
+                }
+            },
+            plugins: [{
+                id: 'monthlyComparisonValueLabels',
+                afterDatasetsDraw(chart) {
+                    const ctx = chart.ctx;
+                    const manyYears = chart.data.datasets.length > 5;
+                    ctx.save();
+                    ctx.fillStyle = muted;
+                    ctx.font = manyYears ? '7px sans-serif' : '9px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+
+                    chart.data.datasets.forEach((dataset, datasetIndex) => {
+                        const meta = chart.getDatasetMeta(datasetIndex);
+                        if (meta.hidden) return;
+                        meta.data.forEach((bar, index) => {
+                            const value = Number(dataset.data[index]) || 0;
+                            if (value <= 0) return;
+                            const label = compactSalesValue(value);
+                            if (manyYears) {
+                                ctx.save();
+                                ctx.translate(bar.x, bar.y - 4);
+                                ctx.rotate(-Math.PI / 2);
+                                ctx.fillText(label, 0, 0);
+                                ctx.restore();
+                            } else {
+                                ctx.fillText(label, bar.x, bar.y - 5);
+                            }
+                        });
+                    });
+                    ctx.restore();
+                }
+            }]
+        });
+    }
 
     // Monthly / daily trend
     const trend = buildTrendSeries(data);
