@@ -3034,17 +3034,17 @@ function changeSiteLanguage(language){
             <div class="prem-lang-chip"><i class="fas fa-globe"></i> English <i class="fas fa-chevron-down" style="font-size:9px"></i></div>
             <div class="mkt-back-home" onclick="backToMarketing()"><i class="fas fa-arrow-left"></i> Back to home</div>
 
-            <div class="prem-form-header pt-signup-only">
+            <div class="prem-form-header">
                 <h2>Create Your <span class="gold">PharmaTracker</span> Account</h2>
                 <p>Join thousands of successful distributors</p>
             </div>
 
-            <div class="prem-steps pt-signup-only">
+            <div class="prem-steps">
                 <div class="prem-step active" onclick="switchSignupStep(1)" style="cursor:pointer;"><div class="dot">1</div><div class="lbl">Account Info</div></div>
                 <div class="prem-step-line"></div>
                 <div class="prem-step" onclick="switchSignupStep(2)" style="cursor:pointer;"><div class="dot">2</div><div class="lbl">Profile Details</div></div>
                 <div class="prem-step-line"></div>
-                <div class="prem-step" onclick="switchSignupStep(3)" style="cursor:pointer;"><div class="dot">3</div><div class="lbl">Complete Profile</div></div>
+                <div class="prem-step" onclick="switchSignupStep(3)" style="cursor:pointer;"><div class="dot">3</div><div class="lbl">Complete</div></div>
             </div>
 
             <div class="auth-tabs">
@@ -3098,7 +3098,23 @@ function changeSiteLanguage(language){
             <div class="auth-success" id="signup-success">✅ Account created! Signing you in…</div>
 
 
-            <section class="pt-signup-step active" id="pt-signup-step-1" aria-label="Account Information">
+            <div class="auth-name-row">
+                <div class="auth-field">
+                    <label>First Name</label>
+                    <div class="auth-input-wrap">
+                        <i class="fas fa-user auth-ico"></i>
+                        <input class="auth-input" type="text" id="signup-fname" placeholder="">
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label>Last Name</label>
+                    <div class="auth-input-wrap">
+                        <i class="fas fa-user auth-ico"></i>
+                        <input class="auth-input" type="text" id="signup-lname" placeholder="">
+                    </div>
+                </div>
+            </div>
+
             <div class="auth-field">
                 <label>Email Address</label>
                 <div class="auth-input-wrap">
@@ -3177,67 +3193,9 @@ function changeSiteLanguage(language){
                 </div>
                 <div class="payment-note"><i class="fas fa-info-circle"></i> <span id="pay-note-text">After sending your payment, enter the Transaction ID here. Your account will be activated once the admin verifies the payment (valid for 1 month).</span></div>
             </div>
-            <button type="button" class="auth-btn" id="pt-signup-next-1" onclick="ptSignupNext(1)">Continue to Profile Details <i class="fas fa-arrow-right"></i></button>
-            </section>
 
-            <section class="pt-signup-step" id="pt-signup-step-2" aria-label="Profile Details">
-                <div class="auth-field">
-                    <label>Full Name <span aria-hidden="true">*</span></label>
-                    <div class="auth-input-wrap">
-                        <i class="fas fa-user auth-ico"></i>
-                        <input class="auth-input" type="text" id="signup-fullname" placeholder="Enter your full name" autocomplete="name" required>
-                    </div>
-                </div>
-                <div class="auth-field">
-                    <label>Mobile Number <span aria-hidden="true">*</span></label>
-                    <div class="auth-input-wrap">
-                        <i class="fas fa-mobile-alt auth-ico"></i>
-                        <input class="auth-input" type="tel" id="signup-mobile" placeholder="03XXXXXXXXX" autocomplete="tel" inputmode="tel" required>
-                    </div>
-                </div>
-                <div class="auth-field">
-                    <label>Province / Territory <span aria-hidden="true">*</span></label>
-                    <select class="auth-input" id="signup-province" required>
-                        <option value="">Loading provinces…</option>
-                    </select>
-                </div>
-                <div class="auth-field">
-                    <label>District <span aria-hidden="true">*</span></label>
-                    <select class="auth-input" id="signup-district" required disabled>
-                        <option value="">Select province first</option>
-                    </select>
-                </div>
-                <div class="auth-field">
-                    <label>Tehsil / Taluka <span aria-hidden="true">*</span></label>
-                    <select class="auth-input" id="signup-tehsil" required disabled>
-                        <option value="">Select district first</option>
-                    </select>
-                </div>
-                <div class="auth-field">
-                    <label>CNIC / ID Card Number (Optional)</label>
-                    <div class="auth-input-wrap">
-                        <i class="fas fa-id-card auth-ico"></i>
-                        <input class="auth-input" type="text" id="signup-cnic" placeholder="XXXXX-XXXXXXX-X" inputmode="numeric" maxlength="15">
-                    </div>
-                </div>
-                <div class="auth-name-row">
-                    <button type="button" class="auth-btn" style="flex:1" onclick="ptSignupBack(2)"><i class="fas fa-arrow-left"></i> Back</button>
-                    <button type="button" class="auth-btn" style="flex:1" id="pt-signup-next-2" onclick="ptSignupNext(2)">Continue <i class="fas fa-arrow-right"></i></button>
-                </div>
-            </section>
-
-            <section class="pt-signup-step" id="pt-signup-step-3" aria-label="Complete Profile">
-                <div class="auth-error" id="pt-signup-step3-error" role="alert" aria-live="assertive" style="display:none;margin:12px 0"></div>
-                <div class="auth-success" id="pt-signup-review"></div>
-                <div id="pt-signup-live-status" role="status" aria-live="polite" style="display:none;margin:12px 0;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.5;text-align:center;background:rgba(245,190,70,.12);border:1px solid rgba(245,190,70,.35);color:var(--text)"></div>
-                <p style="font-size:12px;color:var(--muted);text-align:center;margin:12px 0 18px">Review your information and create your PharmaTracker account.</p>
-                <div class="auth-name-row">
-                    <button type="button" class="auth-btn" style="flex:1" onclick="ptSignupBack(3)"><i class="fas fa-arrow-left"></i> Back</button>
-                    <button class="auth-btn" id="signup-btn" style="flex:1" onclick="doSignup()"><i class="fas fa-user-plus"></i> Create Account</button>
-                </div>
-            </section>
-
-            <button class="auth-btn" id="signup-btn-legacy" style="display:none" type="button" aria-hidden="true">
+            <button class="auth-btn" id="signup-btn" onclick="doSignup()">
+                <i class="fas fa-user-plus"></i> Create Account
             </button>
 
             <div class="auth-terms">
@@ -11661,9 +11619,8 @@ function sendAdminNotification(user, isRenewal) {
         txn_id: user.transactionId,
         type: isRenewal ? 'Renewal' : 'New Registration'
     };
-    return emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, params)
-        .then(function (result) { return !!result && (result.status === 200 || result.text === 'OK'); })
-        .catch(err => { console.warn('EmailJS send failed:', err); return false; });
+    emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, params)
+        .catch(err => console.warn('EmailJS send failed:', err));
 
 }
 
@@ -19773,410 +19730,4 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     else init();
 })();
 </script>
-
-<style id="pt-signup-flow-styles">
-/* Scoped registration-flow presentation; existing theme tokens and auth controls are reused. */
-#auth-overlay .pt-signup-only { display: none; }
-#auth-overlay .auth-box.pt-auth-signup .pt-signup-only { display: block; }
-#auth-overlay .auth-box.pt-auth-signup .prem-steps { display: flex; }
-#auth-overlay .auth-box.pt-auth-login .pt-signup-only { display: none !important; }
-#auth-overlay .pt-signup-step { display: none; }
-#auth-overlay .pt-signup-step.active { display: block; }
-#auth-overlay .pt-signup-step .auth-input:disabled { opacity: .55; cursor: not-allowed; }
-#auth-overlay .pt-signup-step select.auth-input { width: 100%; color: var(--text); }
-#auth-overlay .pt-signup-step select.auth-input option { background: var(--surface, #171426); color: var(--text, #fff); }
-#auth-overlay #signup-btn-legacy { display: none !important; }
-</style>
-<script id="pt-safe-registration-flow">
-(function () {
-  'use strict';
-
-  /* Pakistan administrative hierarchy dataset: Open Admin Data, CC-BY-4.0.
-     https://github.com/open-admin-data/pakistan-administrative-divisions */
-  const PT_PK_LOCATION_URL = 'https://raw.githubusercontent.com/open-admin-data/pakistan-administrative-divisions/main/data/hierarchy.json';
-  const PT_PK_LOCATION_CACHE = 'ptPakistanAdminHierarchyV1';
-  let ptPkHierarchy = null;
-  let ptSignupStep = 1;
-
-  function ptEl(id) { return document.getElementById(id); }
-  function ptText(id) { const el = ptEl(id); return el ? String(el.value || '').trim() : ''; }
-  function ptSetError(message) {
-    const el = ptEl('signup-error');
-    if (el) { el.textContent = message; el.classList.add('show'); }
-    const stepError = ptEl('pt-signup-step3-error');
-    if (stepError) { stepError.textContent = message || 'Registration could not continue.'; stepError.style.display = 'block'; stepError.classList.add('show'); }
-    ptSignupStatus(message, 'error');
-  }
-  function ptClearError() {
-    const el = ptEl('signup-error');
-    if (el) el.classList.remove('show');
-    const stepError = ptEl('pt-signup-step3-error');
-    if (stepError) { stepError.textContent = ''; stepError.style.display = 'none'; stepError.classList.remove('show'); }
-  }
-  function ptSignupStatus(message, kind) {
-    const el = ptEl('pt-signup-live-status');
-    if (!el) return;
-    el.textContent = message || '';
-    el.style.display = message ? 'block' : 'none';
-    el.style.background = kind === 'error' ? 'rgba(255,123,114,.12)' : kind === 'success' ? 'rgba(63,185,80,.12)' : 'rgba(245,190,70,.12)';
-    el.style.borderColor = kind === 'error' ? 'rgba(255,123,114,.4)' : kind === 'success' ? 'rgba(63,185,80,.4)' : 'rgba(245,190,70,.35)';
-    el.style.color = 'var(--text)';
-  }
-  function ptWithTimeout(promise, label, milliseconds) {
-    let timer;
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + ' is taking too long. Check your internet connection and Firebase status, then retry.')), milliseconds || 45000); })
-    ]).finally(() => clearTimeout(timer));
-  }
-  function ptSafeOptions(select, placeholder, rows) {
-    if (!select) return;
-    select.innerHTML = '';
-    const first = document.createElement('option');
-    first.value = '';
-    first.textContent = placeholder;
-    select.appendChild(first);
-    (rows || []).forEach(row => {
-      const opt = document.createElement('option');
-      opt.value = row.name.en;
-      opt.textContent = row.name.en;
-      opt.dataset.locationId = row.id;
-      select.appendChild(opt);
-    });
-  }
-
-  async function ptLoadPakistanLocations() {
-    const province = ptEl('signup-province');
-    const district = ptEl('signup-district');
-    const tehsil = ptEl('signup-tehsil');
-    if (!province || !district || !tehsil) return;
-
-    try {
-      let cached = null;
-      try { cached = JSON.parse(localStorage.getItem(PT_PK_LOCATION_CACHE) || 'null'); } catch (_) {}
-      if (cached && Array.isArray(cached.data) && cached.data.length) {
-        ptPkHierarchy = cached;
-      } else {
-        const response = await fetch(PT_PK_LOCATION_URL, { cache: 'force-cache' });
-        if (!response.ok) throw new Error('Location data request failed (' + response.status + ').');
-        const payload = await response.json();
-        if (!payload || !Array.isArray(payload.data) || !payload.data.length) throw new Error('Pakistan location data is incomplete.');
-        ptPkHierarchy = payload;
-        try { localStorage.setItem(PT_PK_LOCATION_CACHE, JSON.stringify(payload)); } catch (_) {}
-      }
-      ptSetProvinceOptions();
-    } catch (error) {
-      console.error('Pakistan province/district/tehsil data could not be loaded:', error);
-      ptSafeOptions(province, 'Location list unavailable — retry connection', []);
-      district.disabled = true;
-      tehsil.disabled = true;
-      ptSetError('Pakistan location list could not be loaded. Please check your internet connection and reload the page before continuing.');
-    }
-  }
-
-  function ptSetProvinceOptions() {
-    const province = ptEl('signup-province');
-    const district = ptEl('signup-district');
-    const tehsil = ptEl('signup-tehsil');
-    if (!province || !ptPkHierarchy) return;
-    ptSafeOptions(province, 'Select province / territory', ptPkHierarchy.data);
-    ptSafeOptions(district, 'Select province first', []);
-    ptSafeOptions(tehsil, 'Select district first', []);
-    district.disabled = true;
-    tehsil.disabled = true;
-    province.onchange = function () {
-      const selected = ptPkHierarchy.data.find(p => p.name.en === province.value);
-      ptSafeOptions(district, 'Select district', selected ? selected.district : []);
-      ptSafeOptions(tehsil, 'Select district first', []);
-      district.disabled = !selected || !selected.district || !selected.district.length;
-      tehsil.disabled = true;
-    };
-    district.onchange = function () {
-      const selectedProvince = ptPkHierarchy.data.find(p => p.name.en === province.value);
-      const selectedDistrict = selectedProvince && selectedProvince.district.find(d => d.name.en === district.value);
-      ptSafeOptions(tehsil, 'Select tehsil / taluka', selectedDistrict ? selectedDistrict.tehsil : []);
-      tehsil.disabled = !selectedDistrict || !selectedDistrict.tehsil || !selectedDistrict.tehsil.length;
-    };
-  }
-
-  function ptSetSignupStep(step) {
-    ptSignupStep = Math.max(1, Math.min(3, Number(step) || 1));
-    [1, 2, 3].forEach(n => {
-      const panel = ptEl('pt-signup-step-' + n);
-      if (panel) panel.classList.toggle('active', n === ptSignupStep);
-    });
-    const steps = document.querySelectorAll('#auth-overlay .prem-steps .prem-step');
-    steps.forEach((el, i) => el.classList.toggle('active', i === ptSignupStep - 1));
-  }
-
-  /* Progress labels are indicators, not shortcuts: users cannot skip validation. */
-  window.switchSignupStep = function (step) {
-    const requested = Number(step) || 1;
-    if (requested <= ptSignupStep) ptSetSignupStep(requested);
-  };
-
-  function ptValidateAccountInfo() {
-    const email = ptText('signup-email').toLowerCase();
-    const company = ptText('signup-company');
-    const pw = ptEl('signup-password') ? ptEl('signup-password').value : '';
-    const confirm = ptEl('signup-confirm') ? ptEl('signup-confirm').value : '';
-    if (!email || !/^[^@]+@[^@]+\.[^@]+$/.test(email)) return 'Please enter a valid email address.';
-    if (!company) return 'Company / Distributor Name is required.';
-    if (pw.length < 6) return 'Password must be at least 6 characters.';
-    if (pw !== confirm) return 'Passwords do not match.';
-    return '';
-  }
-
-  function ptValidateProfile() {
-    if (!ptText('signup-fullname')) return 'Full Name is required.';
-    const mobile = ptText('signup-mobile').replace(/[\s\-()]/g, '');
-    if (!/^(?:\+92|0092|0)?3\d{9}$/.test(mobile)) return 'Please enter a valid Pakistani mobile number (e.g. 03XXXXXXXXX).';
-    if (!ptText('signup-province')) return 'Please select your Province / Territory.';
-    if (!ptText('signup-district')) return 'Please select your District.';
-    if (!ptText('signup-tehsil')) return 'Please select your Tehsil / Taluka.';
-    if (!ptPkHierarchy) return 'Pakistan location list is not ready. Please reload and try again.';
-    return '';
-  }
-
-  window.ptSignupNext = function (fromStep) {
-    ptClearError();
-    if (Number(fromStep) === 1) {
-      const error = ptValidateAccountInfo();
-      if (error) { ptSetError(error); return; }
-      ptSetSignupStep(2);
-      return;
-    }
-    if (Number(fromStep) === 2) {
-      const error = ptValidateProfile();
-      if (error) { ptSetError(error); return; }
-      const review = ptEl('pt-signup-review');
-      if (review) {
-        review.textContent = 'Name: ' + ptText('signup-fullname') +
-          ' | Mobile: ' + ptText('signup-mobile') +
-          ' | Location: ' + [ptText('signup-tehsil'), ptText('signup-district'), ptText('signup-province')].join(', ') +
-          (ptText('signup-cnic') ? ' | CNIC: ' + ptText('signup-cnic') : '');
-        review.classList.add('show');
-      }
-      ptSetSignupStep(3);
-    }
-  };
-
-  window.ptSignupBack = function (fromStep) {
-    ptClearError();
-    ptSetSignupStep(Number(fromStep) === 3 ? 2 : 1);
-  };
-
-  /* Keep the existing public function name and original Firebase Auth methods.
-     Only the profile payload is extended with the new registration fields. */
-  let ptSignupSubmitting = false;
-  window.doSignup = async function () {
-    if (ptSignupSubmitting) return;
-    const accountError = ptValidateAccountInfo();
-    const profileError = ptValidateProfile();
-    if (accountError) { ptSetSignupStep(1); ptSetError(accountError); return; }
-    if (profileError) { ptSetSignupStep(2); ptSetError(profileError); return; }
-
-    const fullName = ptText('signup-fullname');
-    const nameParts = fullName.split(/\s+/).filter(Boolean);
-    const fname = nameParts.shift() || '';
-    const lname = nameParts.join(' ');
-    const email = ptText('signup-email').toLowerCase();
-    const company = ptText('signup-company');
-    const pw = ptEl('signup-password').value;
-    const mobile = ptText('signup-mobile');
-    const province = ptText('signup-province');
-    const district = ptText('signup-district');
-    const tehsil = ptText('signup-tehsil');
-    const cnic = ptText('signup-cnic');
-    const txnId = ptText('signup-txnid');
-    const errEl = ptEl('signup-error');
-    const okEl = ptEl('signup-success');
-    if (errEl) errEl.classList.remove('show');
-    if (okEl) okEl.classList.remove('show');
-
-    const roleEl = document.querySelector('.role-option.selected');
-    let role = roleEl ? roleEl.dataset.role : 'analyst';
-    if (!['analyst', 'manager', 'viewer'].includes(role)) role = 'analyst';
-
-    const submit = ptEl('signup-btn');
-    const originalButtonHtml = submit ? submit.innerHTML : '';
-    ptSignupSubmitting = true;
-    if (submit) {
-      submit.disabled = true;
-      submit.setAttribute('aria-busy', 'true');
-      submit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account…';
-    }
-    ptSignupStatus('Connecting securely to PharmaTracker… Please keep this page open.', 'loading');
-
-    let auth = null;
-    let authUser = null;
-    try {
-      if (!window.firebase || typeof firebase.auth !== 'function' || !db) {
-        throw new Error('Firebase Authentication or Firestore is not ready. Please reload the page and try again.');
-      }
-      auth = firebase.auth();
-      const normalizedEmail = email;
-      const now = new Date().toISOString();
-      const selectedPlan = (typeof ensureSelectedPlan === 'function') ? ensureSelectedPlan('signup') : null;
-      const planId = selectedPlan && selectedPlan.id ? selectedPlan.id : null;
-      const paymentMethod = (typeof selectedPay !== 'undefined' && selectedPay.signup) ? selectedPay.signup : null;
-
-      /* A failed Firestore write can leave the Firebase identity created. On retry,
-         authenticate that same identity and complete the missing profile write rather
-         than getting stuck forever on auth/email-already-in-use. */
-      try {
-        ptSignupStatus('Creating your secure sign-in account…', 'loading');
-        const credential = await ptWithTimeout(auth.createUserWithEmailAndPassword(normalizedEmail, pw), 'Firebase Authentication', 45000);
-        authUser = credential.user;
-      } catch (createError) {
-        if (!createError || createError.code !== 'auth/email-already-in-use') throw createError;
-        ptSignupStatus('Checking your previous registration attempt…', 'loading');
-        const credential = await ptWithTimeout(auth.signInWithEmailAndPassword(normalizedEmail, pw), 'Firebase sign-in', 45000);
-        authUser = credential.user;
-        const existingProfile = await ptWithTimeout(db.collection('users').doc(normalizedEmail).get(), 'Checking your registration profile', 45000);
-        if (existingProfile.exists) {
-          await auth.signOut();
-          throw new Error('An account with this email already exists. Please sign in instead.');
-        }
-      }
-
-      /* Keep this payload aligned with the Firestore self-signup create rule.
-         The profile fields below must also be allowlisted in that rule. */
-      const user = {
-        id: 'u_' + authUser.uid,
-        firebaseUid: authUser.uid,
-        fname, lname, fullName, email: normalizedEmail, company, role,
-        mobile, province, district, tehsil,
-        cnic: cnic || '',
-        status: 'pending',
-        isRenewal: false,
-        paymentMethod: paymentMethod || '',
-        transactionId: txnId || '',
-        paymentStatus: 'pending_verification',
-        planId: planId || null,
-        requestType: 'registration',
-        pendingSince: now,
-        createdAt: now,
-        hasSeenSample: false
-      };
-
-      ptSignupStatus('Saving your registration and sending it for admin approval…', 'loading');
-      const userRef = db.collection('users').doc(normalizedEmail);
-      await ptWithTimeout(userRef.set(user, { merge: false }), 'Saving your account to Firestore', 45000);
-      const savedSnapshot = await ptWithTimeout(userRef.get(), 'Verifying your saved registration', 30000);
-      if (!savedSnapshot.exists || String((savedSnapshot.data() || {}).status || '').toLowerCase() !== 'pending') {
-        throw new Error('Firebase did not confirm the pending registration record. Please contact the administrator before trying again.');
-      }
-
-      /* Firestore persistence is the account-creation success condition. Show
-         the confirmation immediately; email delivery is a separate notification. */
-      auth.signOut().catch(signOutError => console.warn('Registration saved, but sign-out cleanup was delayed:', signOutError));
-
-      const confirmation = 'Account created successfully. Your account is pending admin approval. You can sign in once the admin activates it.';
-      if (okEl) { okEl.textContent = confirmation; okEl.classList.add('show'); }
-      const pendingTitle = ptEl('pending-title');
-      const pendingText = ptEl('pending-text');
-      if (pendingTitle) pendingTitle.textContent = 'Account created successfully';
-      if (pendingText) pendingText.textContent = confirmation + ' Your request is recorded in the Admin Approvals queue.';
-      const pendingForm = ptEl('form-pending');
-      if (pendingForm) {
-        document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.auth-form').forEach(el => el.classList.remove('active'));
-        pendingForm.classList.add('active');
-      } else {
-        ptSignupStatus(confirmation, 'success');
-      }
-
-      if (typeof sendAdminNotification === 'function') {
-        try {
-          const sent = await ptWithTimeout(Promise.resolve(sendAdminNotification(user, false)), 'Sending the admin notification', 20000);
-          if (!sent) {
-            console.warn('Registration is saved as pending, but EmailJS did not confirm admin email delivery.');
-            if (pendingText) pendingText.textContent = confirmation + ' Your request is saved in Admin Approvals, but the admin email could not be confirmed. Please check EmailJS configuration and the email template.';
-          } else if (pendingText) {
-            pendingText.textContent = confirmation + ' An email notification has also been sent to the administrator.';
-          }
-        } catch (notificationError) {
-          console.error('Admin email notification failed; pending request remains saved in the in-app Approvals queue:', notificationError);
-          if (pendingText) pendingText.textContent = confirmation + ' Your request is saved in Admin Approvals, but the admin email notification failed. Please check EmailJS configuration.';
-        }
-      } else if (pendingText) {
-        pendingText.textContent = confirmation + ' Your request is saved in Admin Approvals. Email notification is not configured.';
-      }
-    } catch (e) {
-      console.error('PharmaTracker registration failed:', e);
-      if (auth && auth.currentUser) {
-        try { await auth.signOut(); } catch (signOutError) { console.warn('Could not sign out after registration error:', signOutError); }
-      }
-      let message = (typeof authErrorMessage === 'function') ? authErrorMessage(e) : (e && e.message ? e.message : 'Could not create your account. Please try again.');
-      if (e && e.code === 'permission-denied') {
-        message = 'Firestore permission denied while saving your account. Check the users/{email} create rule for authenticated users, then retry.';
-      }
-      ptSetError(message);
-      ptSignupStatus(message, 'error');
-      const signupForm = ptEl('form-signup');
-      if (signupForm) signupForm.classList.add('active');
-      if (e && e.code === 'auth/email-already-in-use') ptSetSignupStep(1);
-    } finally {
-      ptSignupSubmitting = false;
-      if (submit) {
-        submit.disabled = false;
-        submit.removeAttribute('aria-busy');
-        submit.innerHTML = originalButtonHtml || '<i class="fas fa-user-plus"></i> Create Account';
-      }
-    }
-  };
-
-  /* Sign-in tab stays on the existing form and never displays signup-only heading/steps. */
-  const originalSwitchAuthTab = window.switchAuthTab;
-  window.switchAuthTab = function (tab) {
-    if (typeof originalSwitchAuthTab === 'function') originalSwitchAuthTab(tab);
-    const box = document.querySelector('#auth-overlay .auth-box');
-    if (box) {
-      box.classList.toggle('pt-auth-signup', tab === 'signup');
-      box.classList.toggle('pt-auth-login', tab !== 'signup');
-    }
-    if (tab === 'signup') ptSetSignupStep(1);
-  };
-
-  /* Preserve direct calls from the existing markup and reset step state on entry. */
-  const originalEnterAuth = window.enterAuth;
-  if (typeof originalEnterAuth === 'function') {
-    window.enterAuth = function (tab) {
-      originalEnterAuth(tab);
-      const box = document.querySelector('#auth-overlay .auth-box');
-      if (box) {
-        box.classList.toggle('pt-auth-signup', tab !== 'login');
-        box.classList.toggle('pt-auth-login', tab === 'login');
-      }
-      if (tab !== 'login') ptSetSignupStep(1);
-    };
-  }
-
-  const originalBackToLogin = window.backToLogin;
-  if (typeof originalBackToLogin === 'function') {
-    window.backToLogin = function () {
-      originalBackToLogin();
-      const box = document.querySelector('#auth-overlay .auth-box');
-      if (box) { box.classList.remove('pt-auth-signup'); box.classList.add('pt-auth-login'); }
-      ptSetSignupStep(1);
-    };
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      ptLoadPakistanLocations();
-      const box = document.querySelector('#auth-overlay .auth-box');
-      if (box) box.classList.add('pt-auth-login');
-      ptSetSignupStep(1);
-    }, { once: true });
-  } else {
-    ptLoadPakistanLocations();
-    const box = document.querySelector('#auth-overlay .auth-box');
-    if (box) box.classList.add('pt-auth-login');
-    ptSetSignupStep(1);
-  }
-})();
-</script>
-
 </body></html>
