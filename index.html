@@ -3228,6 +3228,7 @@ function changeSiteLanguage(language){
 
             <section class="pt-signup-step" id="pt-signup-step-3" aria-label="Complete Profile">
                 <div class="auth-success" id="pt-signup-review"></div>
+                <div id="pt-signup-live-status" role="status" aria-live="polite" style="display:none;margin:12px 0;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.5;text-align:center;background:rgba(245,190,70,.12);border:1px solid rgba(245,190,70,.35);color:var(--text)"></div>
                 <p style="font-size:12px;color:var(--muted);text-align:center;margin:12px 0 18px">Review your information and create your PharmaTracker account.</p>
                 <div class="auth-name-row">
                     <button type="button" class="auth-btn" style="flex:1" onclick="ptSignupBack(3)"><i class="fas fa-arrow-left"></i> Back</button>
@@ -19805,6 +19806,22 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     const el = ptEl('signup-error');
     if (el) el.classList.remove('show');
   }
+  function ptSignupStatus(message, kind) {
+    const el = ptEl('pt-signup-live-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.style.display = message ? 'block' : 'none';
+    el.style.background = kind === 'error' ? 'rgba(255,123,114,.12)' : kind === 'success' ? 'rgba(63,185,80,.12)' : 'rgba(245,190,70,.12)';
+    el.style.borderColor = kind === 'error' ? 'rgba(255,123,114,.4)' : kind === 'success' ? 'rgba(63,185,80,.4)' : 'rgba(245,190,70,.35)';
+    el.style.color = 'var(--text)';
+  }
+  function ptWithTimeout(promise, label, milliseconds) {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + ' is taking too long. Check your internet connection and Firebase status, then retry.')), milliseconds || 45000); })
+    ]).finally(() => clearTimeout(timer));
+  }
   function ptSafeOptions(select, placeholder, rows) {
     if (!select) return;
     select.innerHTML = '';
@@ -19982,6 +19999,7 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
       submit.setAttribute('aria-busy', 'true');
       submit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account…';
     }
+    ptSignupStatus('Connecting securely to PharmaTracker… Please keep this page open.', 'loading');
 
     let auth = null;
     let authUser = null;
@@ -20000,13 +20018,15 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
          authenticate that same identity and complete the missing profile write rather
          than getting stuck forever on auth/email-already-in-use. */
       try {
-        const credential = await auth.createUserWithEmailAndPassword(normalizedEmail, pw);
+        ptSignupStatus('Creating your secure sign-in account…', 'loading');
+        const credential = await ptWithTimeout(auth.createUserWithEmailAndPassword(normalizedEmail, pw), 'Firebase Authentication', 45000);
         authUser = credential.user;
       } catch (createError) {
         if (!createError || createError.code !== 'auth/email-already-in-use') throw createError;
-        const credential = await auth.signInWithEmailAndPassword(normalizedEmail, pw);
+        ptSignupStatus('Checking your previous registration attempt…', 'loading');
+        const credential = await ptWithTimeout(auth.signInWithEmailAndPassword(normalizedEmail, pw), 'Firebase sign-in', 45000);
         authUser = credential.user;
-        const existingProfile = await db.collection('users').doc(normalizedEmail).get();
+        const existingProfile = await ptWithTimeout(db.collection('users').doc(normalizedEmail).get(), 'Checking your registration profile', 45000);
         if (existingProfile.exists) {
           await auth.signOut();
           throw new Error('An account with this email already exists. Please sign in instead.');
@@ -20031,13 +20051,17 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         hasSeenSample: false
       };
 
-      await db.collection('users').doc(normalizedEmail).set(user);
+      ptSignupStatus('Saving your registration and sending it for admin approval…', 'loading');
+      await ptWithTimeout(db.collection('users').doc(normalizedEmail).set(user), 'Saving your account to Firestore', 45000);
       if (typeof sendAdminNotification === 'function') {
         try { sendAdminNotification(user, false); }
         catch (notificationError) { console.warn('Admin notification could not be sent:', notificationError); }
       }
-      await auth.signOut();
+      /* The Firestore write is the success condition. Do not let a slow sign-out
+         delay the confirmation screen after the account has already been saved. */
+      auth.signOut().catch(signOutError => console.warn('Registration saved, but sign-out cleanup was delayed:', signOutError));
 
+      ptSignupStatus('Registration saved. Opening your admin-approval confirmation…', 'success');
       if (okEl) {
         okEl.textContent = 'Account Created Successfully! Welcome to PharmaTracker. Your account is now awaiting admin approval.';
         okEl.classList.add('show');
@@ -20060,6 +20084,9 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         message = 'Firestore permission denied while saving your account. Check the users/{email} create rule for authenticated users, then retry.';
       }
       ptSetError(message);
+      ptSignupStatus(message, 'error');
+      const signupForm = ptEl('form-signup');
+      if (signupForm) signupForm.classList.add('active');
       if (e && e.code === 'auth/email-already-in-use') ptSetSignupStep(1);
     } finally {
       ptSignupSubmitting = false;
