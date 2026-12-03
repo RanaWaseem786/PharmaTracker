@@ -3227,6 +3227,7 @@ function changeSiteLanguage(language){
             </section>
 
             <section class="pt-signup-step" id="pt-signup-step-3" aria-label="Complete Profile">
+                <div class="auth-error" id="pt-signup-step3-error" role="alert" aria-live="assertive" style="display:none;margin:12px 0"></div>
                 <div class="auth-success" id="pt-signup-review"></div>
                 <div id="pt-signup-live-status" role="status" aria-live="polite" style="display:none;margin:12px 0;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.5;text-align:center;background:rgba(245,190,70,.12);border:1px solid rgba(245,190,70,.35);color:var(--text)"></div>
                 <p style="font-size:12px;color:var(--muted);text-align:center;margin:12px 0 18px">Review your information and create your PharmaTracker account.</p>
@@ -11660,8 +11661,9 @@ function sendAdminNotification(user, isRenewal) {
         txn_id: user.transactionId,
         type: isRenewal ? 'Renewal' : 'New Registration'
     };
-    emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, params)
-        .catch(err => console.warn('EmailJS send failed:', err));
+    return emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, params)
+        .then(function (result) { return !!result && (result.status === 200 || result.text === 'OK'); })
+        .catch(err => { console.warn('EmailJS send failed:', err); return false; });
 
 }
 
@@ -19801,10 +19803,15 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
   function ptSetError(message) {
     const el = ptEl('signup-error');
     if (el) { el.textContent = message; el.classList.add('show'); }
+    const stepError = ptEl('pt-signup-step3-error');
+    if (stepError) { stepError.textContent = message || 'Registration could not continue.'; stepError.style.display = 'block'; stepError.classList.add('show'); }
+    ptSignupStatus(message, 'error');
   }
   function ptClearError() {
     const el = ptEl('signup-error');
     if (el) el.classList.remove('show');
+    const stepError = ptEl('pt-signup-step3-error');
+    if (stepError) { stepError.textContent = ''; stepError.style.display = 'none'; stepError.classList.remove('show'); }
   }
   function ptSignupStatus(message, kind) {
     const el = ptEl('pt-signup-live-status');
@@ -20033,47 +20040,69 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         }
       }
 
+      /* Keep this payload aligned with the Firestore self-signup create rule.
+         The profile fields below must also be allowlisted in that rule. */
       const user = {
         id: 'u_' + authUser.uid,
         firebaseUid: authUser.uid,
         fname, lname, fullName, email: normalizedEmail, company, role,
         mobile, province, district, tehsil,
-        cnic: cnic || null,
+        cnic: cnic || '',
         status: 'pending',
         isRenewal: false,
-        paymentMethod,
-        transactionId: txnId || null,
-        paymentStatus: txnId ? 'pending_verification' : 'pending_admin_approval',
-        planId,
-        requestType: 'signup',
+        paymentMethod: paymentMethod || '',
+        transactionId: txnId || '',
+        paymentStatus: 'pending_verification',
+        planId: planId || null,
+        requestType: 'registration',
         pendingSince: now,
         createdAt: now,
         hasSeenSample: false
       };
 
       ptSignupStatus('Saving your registration and sending it for admin approval…', 'loading');
-      await ptWithTimeout(db.collection('users').doc(normalizedEmail).set(user), 'Saving your account to Firestore', 45000);
-      if (typeof sendAdminNotification === 'function') {
-        try { sendAdminNotification(user, false); }
-        catch (notificationError) { console.warn('Admin notification could not be sent:', notificationError); }
+      const userRef = db.collection('users').doc(normalizedEmail);
+      await ptWithTimeout(userRef.set(user, { merge: false }), 'Saving your account to Firestore', 45000);
+      const savedSnapshot = await ptWithTimeout(userRef.get(), 'Verifying your saved registration', 30000);
+      if (!savedSnapshot.exists || String((savedSnapshot.data() || {}).status || '').toLowerCase() !== 'pending') {
+        throw new Error('Firebase did not confirm the pending registration record. Please contact the administrator before trying again.');
       }
-      /* The Firestore write is the success condition. Do not let a slow sign-out
-         delay the confirmation screen after the account has already been saved. */
+
+      /* Firestore persistence is the account-creation success condition. Show
+         the confirmation immediately; email delivery is a separate notification. */
       auth.signOut().catch(signOutError => console.warn('Registration saved, but sign-out cleanup was delayed:', signOutError));
 
-      ptSignupStatus('Registration saved. Opening your admin-approval confirmation…', 'success');
-      if (okEl) {
-        okEl.textContent = 'Account Created Successfully! Welcome to PharmaTracker. Your account is now awaiting admin approval.';
-        okEl.classList.add('show');
-      }
+      const confirmation = 'Account created successfully. Your account is pending admin approval. You can sign in once the admin activates it.';
+      if (okEl) { okEl.textContent = confirmation; okEl.classList.add('show'); }
       const pendingTitle = ptEl('pending-title');
       const pendingText = ptEl('pending-text');
-      if (pendingTitle) pendingTitle.textContent = 'Account Created Successfully!';
-      if (pendingText) pendingText.textContent = 'Welcome to PharmaTracker. Your registration details have been saved successfully. Your account is pending admin approval; you can sign in after the admin activates it.';
-      document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.auth-form').forEach(el => el.classList.remove('active'));
+      if (pendingTitle) pendingTitle.textContent = 'Account created successfully';
+      if (pendingText) pendingText.textContent = confirmation + ' Your request is recorded in the Admin Approvals queue.';
       const pendingForm = ptEl('form-pending');
-      if (pendingForm) pendingForm.classList.add('active');
+      if (pendingForm) {
+        document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.auth-form').forEach(el => el.classList.remove('active'));
+        pendingForm.classList.add('active');
+      } else {
+        ptSignupStatus(confirmation, 'success');
+      }
+
+      if (typeof sendAdminNotification === 'function') {
+        try {
+          const sent = await ptWithTimeout(Promise.resolve(sendAdminNotification(user, false)), 'Sending the admin notification', 20000);
+          if (!sent) {
+            console.warn('Registration is saved as pending, but EmailJS did not confirm admin email delivery.');
+            if (pendingText) pendingText.textContent = confirmation + ' Your request is saved in Admin Approvals, but the admin email could not be confirmed. Please check EmailJS configuration and the email template.';
+          } else if (pendingText) {
+            pendingText.textContent = confirmation + ' An email notification has also been sent to the administrator.';
+          }
+        } catch (notificationError) {
+          console.error('Admin email notification failed; pending request remains saved in the in-app Approvals queue:', notificationError);
+          if (pendingText) pendingText.textContent = confirmation + ' Your request is saved in Admin Approvals, but the admin email notification failed. Please check EmailJS configuration.';
+        }
+      } else if (pendingText) {
+        pendingText.textContent = confirmation + ' Your request is saved in Admin Approvals. Email notification is not configured.';
+      }
     } catch (e) {
       console.error('PharmaTracker registration failed:', e);
       if (auth && auth.currentUser) {
