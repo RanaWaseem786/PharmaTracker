@@ -19969,8 +19969,43 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     ptSetSignupStep(Number(fromStep) === 3 ? 2 : 1);
   };
 
-  /* Keep the existing public function name and original Firebase Auth methods.
-     Only the profile payload is extended with the new registration fields. */
+  /* Firebase Auth's createUser/signIn promise can resolve just before the
+     auth-state observer updates auth.currentUser. Wait for the matching session
+     instead of treating that normal propagation delay as a registration failure. */
+  function ptWaitForAuthUser(auth, expectedUid, timeoutMs) {
+    return new Promise((resolve, reject) => {
+      let unsubscribe = null;
+      let settled = false;
+      const finish = (err, user) => {
+        if (settled) return;
+        settled = true;
+        if (unsubscribe) { try { unsubscribe(); } catch (_) {} }
+        clearTimeout(timer);
+        if (err) reject(err); else resolve(user);
+      };
+      const timer = setTimeout(() => {
+        finish(new Error('Firebase Authentication created the account but did not publish the matching signed-in session in time. Please retry once; do not create another account.'));
+      }, timeoutMs || 15000);
+      try {
+        if (auth.currentUser && auth.currentUser.uid === expectedUid) {
+          finish(null, auth.currentUser);
+          return;
+        }
+        if (typeof auth.onAuthStateChanged !== 'function') {
+          finish(new Error('Firebase Auth state listener is unavailable. Please reload and try again.'));
+          return;
+        }
+        unsubscribe = auth.onAuthStateChanged(user => {
+          if (user && user.uid === expectedUid) finish(null, user);
+        }, error => finish(error || new Error('Firebase Auth session could not be confirmed.')));
+        // Close the race where the observer changes state during subscription.
+        if (auth.currentUser && auth.currentUser.uid === expectedUid) finish(null, auth.currentUser);
+      } catch (error) {
+        finish(error);
+      }
+    });
+  }
+
   let ptSignupSubmitting = false;
   window.doSignup = async function () {
     if (ptSignupSubmitting) return;
@@ -20061,12 +20096,18 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         }
       }
 
-      /* Refresh the signed-in user's ID token so Firestore receives the verified
-         email claim required by the self-registration rule (emailKey() == userId). */
-      if (!auth.currentUser || auth.currentUser.uid !== authUser.uid) {
-        throw new Error('Firebase could not confirm the newly created sign-in session. Please try again.');
+      /* Wait for Firebase's auth-state observer to publish the new session.
+         The Auth credential promise may resolve a moment before currentUser updates. */
+      const confirmedAuthUser = await ptWithTimeout(
+        ptWaitForAuthUser(auth, authUser.uid, 20000),
+        'Confirming your Firebase sign-in session',
+        25000
+      );
+      if (!confirmedAuthUser || confirmedAuthUser.uid !== authUser.uid) {
+        throw new Error('Firebase returned a different sign-in session. Please reload and try again.');
       }
-      await ptWithTimeout(auth.currentUser.getIdToken(true), 'Refreshing your secure sign-in session', 30000);
+      authUser = confirmedAuthUser;
+      await ptWithTimeout(authUser.getIdToken(true), 'Refreshing your secure sign-in session', 30000);
 
       /* Keep this payload aligned with the Firestore self-signup create rule.
          These fields exactly match the allowlist in the supplied Firestore rules. */
@@ -20170,6 +20211,8 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         message = 'Firestore blocked the registration write/read. The users/{email} rule must allow this signed-in email to create and read its own pending profile. Firebase error: ' + firebaseCode;
       } else if (firebaseCode === 'auth/email-already-in-use') {
         message = 'This email already has a Firebase account. Please sign in, or use password reset if you cannot access it.';
+      } else if (e && /auth-state observer|signed-in session|sign-in session/i.test(String(e.message || ''))) {
+        message = 'Firebase Authentication is taking longer than expected to confirm the new session. Your email may already be registered. Retry using the same email and password; the app will attempt to recover the existing pending registration.';
       } else if (e && /taking too long/i.test(String(e.message || ''))) {
         message = String(e.message) + ' If Firebase Authentication succeeds but Firestore is blocked, check the users collection rules.';
       }
