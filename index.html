@@ -19950,21 +19950,13 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     if (Number(fromStep) === 2) {
       const error = ptValidateProfile();
       if (error) { ptSetError(error); return; }
-      const plan = (typeof ensureSelectedPlan === 'function') ? ensureSelectedPlan('signup') : null;
-      const method = (typeof selectedPay !== 'undefined' && selectedPay.signup) ? selectedPay.signup : '';
-      const txnId = ptText('signup-txnid');
-      if (!plan) { ptSetError('Please select an available subscription plan.'); return; }
-      if (!['jazzcash', 'easypaisa', 'card'].includes(method)) { ptSetError('Please select a payment method.'); return; }
-      if (method !== 'card' && !txnId) { ptSetError('Please enter the Transaction ID / Reference No. after sending your payment.'); return; }
+      // Step 2 validates profile details only. Payment fields belong to Step 3
+      // and are validated only when the user finally clicks Create Account.
       const review = ptEl('pt-signup-review');
       if (review) {
-        const methodLabel = method === 'jazzcash' ? 'JazzCash' : method === 'easypaisa' ? 'EasyPaisa' : 'Card';
         review.textContent = 'Name: ' + ptText('signup-fullname') +
           ' | Mobile: ' + ptText('signup-mobile') +
           ' | Location: ' + [ptText('signup-tehsil'), ptText('signup-district'), ptText('signup-province')].join(', ') +
-          ' | Plan: ' + plan.name +
-          ' | Payment: ' + methodLabel +
-          (txnId ? ' | Transaction ID: ' + txnId : '') +
           (ptText('signup-cnic') ? ' | CNIC: ' + ptText('signup-cnic') : '');
         review.classList.add('show');
       }
