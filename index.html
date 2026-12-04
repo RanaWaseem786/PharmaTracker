@@ -18170,7 +18170,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         page.id = 'page-activitylog';
         page.innerHTML =
             '<div class="section-pdf-toolbar" style="display:flex;justify-content:flex-end;margin-bottom:12px">' +
-            '  <button type="button" class="btn btn-ghost section-pdf-btn" onclick="downloadSectionPDF(\'activitylog\')" title="Download this section as PDF"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
+            '  <button type="button" class="btn btn-ghost section-pdf-btn" onclick="ptEnsExportLogPDF()" title="Download this section as PDF"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
             '</div>' +
             '<div class="card">' +
             '  <div class="card-header"><div><div class="card-title"><i class="fas fa-clipboard-list"></i> Activity Log</div>' +
@@ -18189,6 +18189,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             '  </div>' +
             '  <div id="pt-ens-log-source" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>' +
             '  <div class="table-wrap" style="overflow:auto;max-height:600px" id="pt-ens-log-table"></div>' +
+            '  <details id="pt-ens-registration-details" style="margin-top:18px;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface)">' +
+            '    <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--text)">Registered User Details <span id="pt-ens-registration-count" style="color:var(--muted);font-weight:500"></span></summary>' +
+            '    <div style="font-size:11px;color:var(--muted);margin:8px 0">Admin-only information loaded from the Firestore users collection. Personal information is not added to public activity records.</div>' +
+            '    <div class="table-wrap" style="overflow:auto;max-height:420px" id="pt-ens-registration-table"></div>' +
+            '  </details>' +
+            '  <div id="pt-ens-registration-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.68);padding:18px;align-items:center;justify-content:center">' +
+            '    <div style="width:680px;max-width:100%;max-height:85vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.45)">' +
+            '      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><div style="font-weight:700;font-size:14px">Complete Registration Details</div><button type="button" class="btn btn-ghost" onclick="ptEnsCloseRegistrationDetails()">Close</button></div>' +
+            '      <div id="pt-ens-registration-modal-body"></div>' +
+            '    </div>' +
+            '  </div>' +
             '</div>';
         main.appendChild(page);
         ['pt-ens-log-user', 'pt-ens-log-action', 'pt-ens-log-section', 'pt-ens-log-from', 'pt-ens-log-to'].forEach(function (id) {
@@ -18218,19 +18229,144 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     var logCache = [];
     var logSource = 'local';
+    var registrationUsers = [];
+    var registrationUsersByEmail = Object.create(null);
+    var registrationUsersByUid = Object.create(null);
+    function ptRegistrationValue(obj, keys) {
+        for (var i = 0; i < keys.length; i++) {
+            var value = obj && obj[keys[i]];
+            if (value !== undefined && value !== null && String(value).trim() !== '') return String(value);
+        }
+        return 'N/A';
+    }
+    function ptRegistrationFields(user) {
+        user = user || {};
+        var plan = ptRegistrationValue(user, ['requestedPlanId','planId']);
+        if (plan !== 'N/A' && typeof getPlanById === 'function') {
+            try { var planObj = getPlanById(plan); if (planObj && planObj.name) plan = planObj.name + ' (' + plan + ')'; } catch (e) {}
+        }
+        return [
+            ['Full Name', ptRegistrationValue(user, ['fullName']) !== 'N/A' ? ptRegistrationValue(user, ['fullName']) : [user.fname || '', user.lname || ''].join(' ').trim() || 'N/A'],
+            ['Email Address', ptRegistrationValue(user, ['email'])],
+            ['Company / Distributor', ptRegistrationValue(user, ['company','companyName','distributorName'])],
+            ['Mobile Number', ptRegistrationValue(user, ['mobile','phone','phoneNumber'])],
+            ['Province / Territory', ptRegistrationValue(user, ['province','territory'])],
+            ['District', ptRegistrationValue(user, ['district'])],
+            ['Tehsil / Taluka', ptRegistrationValue(user, ['tehsil','taluka'])],
+            ['CNIC / ID Card', ptRegistrationValue(user, ['cnic','nationalId'])],
+            ['User Role', ptRegistrationValue(user, ['role'])],
+            ['Subscription Plan', plan],
+            ['Payment Method', ptRegistrationValue(user, ['paymentMethod'])],
+            ['Transaction ID / Reference', ptRegistrationValue(user, ['transactionId','referenceNo'])],
+            ['Account Status', ptRegistrationValue(user, ['status','accountStatus'])]
+        ];
+    }
+    function ptRegistrationIndexUsers(users) {
+        registrationUsers = Array.isArray(users) ? users : [];
+        registrationUsersByEmail = Object.create(null);
+        registrationUsersByUid = Object.create(null);
+        registrationUsers.forEach(function (u) {
+            var email = String(u.email || '').trim().toLowerCase();
+            var uid = String(u.firebaseUid || u.uid || '').trim();
+            if (email) registrationUsersByEmail[email] = u;
+            if (uid) registrationUsersByUid[uid] = u;
+        });
+        renderRegistrationUsers();
+    }
+    function ptRegistrationForActivity(row) {
+        var email = String(row && row.user || '').trim().toLowerCase();
+        var uid = String(row && (row.firebaseUid || row.uid) || '').trim();
+        if (uid && registrationUsersByUid[uid]) return registrationUsersByUid[uid];
+        if (email && registrationUsersByEmail[email]) return registrationUsersByEmail[email];
+        var detailEmail = String(row && row.details || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+        return detailEmail ? registrationUsersByEmail[detailEmail[0].toLowerCase()] || null : null;
+    }
+    function ptRegistrationDetailHtml(user) {
+        return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">' +
+            ptRegistrationFields(user).map(function (item) {
+                return '<div style="padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)">' +
+                    '<div style="font-size:10px;color:var(--muted);margin-bottom:4px">' + ptEsc(item[0]) + '</div>' +
+                    '<div style="font-size:12px;color:var(--text);font-weight:600;overflow-wrap:anywhere">' + ptEsc(item[1]) + '</div></div>';
+            }).join('') + '</div>';
+    }
+    function renderRegistrationUsers() {
+        var host = $id('pt-ens-registration-table');
+        var count = $id('pt-ens-registration-count');
+        if (count) count.textContent = '(' + registrationUsers.length + ')';
+        if (!host) return;
+        if (!registrationUsers.length) {
+            host.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px">No registered user profiles were returned from Firestore.</div>';
+            return;
+        }
+        host.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr>' +
+            ['Name','Email','Company','Role','Plan','Status','Details'].map(function (h) {
+                return '<th style="text-align:left;padding:8px;border-bottom:1px solid var(--border);color:var(--muted)">' + h + '</th>';
+            }).join('') + '</tr></thead><tbody>' +
+            registrationUsers.map(function (u) {
+                var f = ptRegistrationFields(u), email = String(u.email || '').toLowerCase();
+                return '<tr>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)">' + ptEsc(f[0][1]) + '</td>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)">' + ptEsc(f[1][1]) + '</td>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)">' + ptEsc(f[2][1]) + '</td>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)">' + ptEsc(f[8][1]) + '</td>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)">' + ptEsc(f[9][1]) + '</td>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)">' + ptEsc(f[12][1]) + '</td>' +
+                    '<td style="padding:8px;border-bottom:1px solid var(--border)"><button type="button" class="btn btn-ghost" data-pt-reg-email="' + ptEsc(email) + '" style="font-size:10px;padding:5px 8px">View Details</button></td>' +
+                    '</tr>';
+            }).join('') + '</tbody></table>';
+        host.querySelectorAll('[data-pt-reg-email]').forEach(function (btn) {
+            btn.addEventListener('click', function () { window.ptEnsViewRegistrationDetails(btn.getAttribute('data-pt-reg-email')); });
+        });
+    }
+    window.ptEnsViewRegistrationDetails = function (email) {
+        if (!isAdmin()) return;
+        var user = registrationUsersByEmail[String(email || '').toLowerCase()];
+        if (!user) { toast('Registration profile not found in Firestore.', 'error'); return; }
+        var modal = $id('pt-ens-registration-modal'), body = $id('pt-ens-registration-modal-body');
+        if (body) body.innerHTML = ptRegistrationDetailHtml(user);
+        if (modal) modal.style.display = 'flex';
+    };
+    window.ptEnsCloseRegistrationDetails = function () {
+        var modal = $id('pt-ens-registration-modal');
+        if (modal) modal.style.display = 'none';
+    };
+    window.ptEnsExportLogPDF = async function () {
+        if (!isAdmin()) return;
+        var details = $id('pt-ens-registration-details');
+        var wasOpen = !!(details && details.open);
+        if (details) details.open = true;
+        try { await downloadSectionPDF('activitylog'); }
+        finally { if (details) details.open = wasOpen; }
+    };
     window.ptEnsRefreshLog = function () {
         if (!isAdmin()) return;
         var render = function () { populateLogFilters(); renderLogTable(); };
         if (fsReady()) {
+            var activityLoaded = false, profilesLoaded = false;
+            var activityFailed = false;
             db.collection('activityLog').orderBy('tsn', 'desc').limit(400).get().then(function (snap) {
                 var rows = [];
                 snap.forEach(function (d) { rows.push(d.data()); });
-                logCache = rows; logSource = 'cloud'; render();
-            }).catch(function () {
-                logCache = localLogRead(); logSource = 'local'; render();
+                logCache = rows; logSource = 'cloud'; activityLoaded = true;
+                if (profilesLoaded) render();
+            }).catch(function (error) {
+                logCache = localLogRead(); logSource = 'local'; activityLoaded = true; activityFailed = true;
+                console.warn('Admin Activity Log cloud activity records could not be loaded:', error);
+                if (profilesLoaded) render();
+            });
+            // Separate query: a problem in activityLog must not prevent loading authorized user profiles.
+            db.collection('users').get().then(function (snap) {
+                var users = [];
+                snap.forEach(function (d) { var data = d.data() || {}; if (!data.email) data.email = d.id; users.push(data); });
+                ptRegistrationIndexUsers(users); profilesLoaded = true;
+                if (activityLoaded) render();
+            }).catch(function (error) {
+                ptRegistrationIndexUsers([]); profilesLoaded = true;
+                console.warn('Admin registration profiles could not be loaded from Firestore:', error);
+                if (activityLoaded) render();
             });
         } else {
-            logCache = localLogRead(); logSource = 'local'; render();
+            logCache = localLogRead(); logSource = 'local'; ptRegistrationIndexUsers([]); render();
         }
     };
     function populateLogFilters() {
@@ -18285,9 +18421,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
                     '<td style="padding:7px 10px;border-bottom:1px solid var(--border)">' + ptEsc(r.role || '') + '</td>' +
                     '<td style="padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600">' + ptEsc(r.action || '') + '</td>' +
                     '<td style="padding:7px 10px;border-bottom:1px solid var(--border)">' + ptEsc(r.section || '') + '</td>' +
-                    '<td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--muted)">' + ptEsc(r.details || '') + '</td>' +
+                    '<td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--muted)">' + ptEsc(r.details || '') +
+                    (ptRegistrationForActivity(r) ? ' <button type="button" class="btn btn-ghost" data-pt-log-email="' + ptEsc(String(ptRegistrationForActivity(r).email || '').toLowerCase()) + '" style="font-size:10px;padding:4px 7px;margin-left:5px">View Details</button>' : '') +
+                    '</td>' +
                     '</tr>';
             }).join('') + '</tbody></table>';
+        host.querySelectorAll('[data-pt-log-email]').forEach(function (btn) {
+            btn.addEventListener('click', function () { window.ptEnsViewRegistrationDetails(btn.getAttribute('data-pt-log-email')); });
+        });
     }
     window.ptEnsClearLogFilters = function () {
         ['pt-ens-log-user', 'pt-ens-log-action', 'pt-ens-log-section', 'pt-ens-log-from', 'pt-ens-log-to'].forEach(function (id) {
@@ -18296,11 +18437,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         renderLogTable();
     };
     window.ptEnsExportLogCSV = function () {
+        if (!isAdmin()) return;
         var rows = filteredLogRows();
         if (!rows.length) { toast('No log entries to export.', 'error'); return; }
-        var head = ['Time', 'User', 'Role', 'Action', 'Section', 'Details'];
+        var profileHeaders = ['Full Name','Email Address','Company / Distributor','Mobile Number','Province / Territory','District','Tehsil / Taluka','CNIC / ID Card','User Role','Subscription Plan','Payment Method','Transaction ID / Reference','Account Status'];
+        var head = ['Time', 'User', 'Role', 'Action', 'Section', 'Details'].concat(profileHeaders);
         var csv = [head.join(',')].concat(rows.map(function (r) {
-            return [r.ts, r.user, r.role, r.action, r.section, r.details].map(function (v) {
+            var profile = ptRegistrationForActivity(r);
+            var profileValues = profile ? ptRegistrationFields(profile).map(function (item) { return item[1]; }) : profileHeaders.map(function () { return 'N/A'; });
+            return [r.ts, r.user, r.role, r.action, r.section, r.details].concat(profileValues).map(function (v) {
                 return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
             }).join(',');
         })).join('\n');
