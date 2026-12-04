@@ -18176,7 +18176,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             '  <div class="card-header"><div><div class="card-title"><i class="fas fa-clipboard-list"></i> Activity Log</div>' +
             '  <div class="card-sub">Admin-only audit trail: logins, imports, exports, target &amp; account changes. Passwords are never recorded.</div></div>' +
             '  <div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '    <button type="button" class="btn btn-ghost" onclick="ptEnsExportLogCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>' +
+            '    <button type="button" class="btn btn-ghost" onclick="ptEnsExportLogCSV()"><i class="fas fa-file-csv"></i> Export Activity CSV</button>' +
+            '    <button type="button" class="btn btn-ghost" onclick="ptEnsExportRegistrationCSV()"><i class="fas fa-address-card"></i> Export Registration Details</button>' +
             '    <button type="button" class="btn btn-ghost" onclick="ptEnsRefreshLog()"><i class="fas fa-rotate"></i> Refresh</button>' +
             '  </div></div>' +
             '  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">' +
@@ -18330,6 +18331,65 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         var modal = $id('pt-ens-registration-modal');
         if (modal) modal.style.display = 'none';
     };
+    // One spreadsheet row per registered Firestore user, with every registration
+    // field in its own column. This export is admin-only and does not depend on
+    // whether the user has generated an activity-log event.
+    window.ptEnsExportRegistrationCSV = function () {
+        if (!isAdmin()) return;
+        if (!registrationUsers.length) {
+            toast('No Firestore registration profiles are loaded. Use Refresh and confirm Admin access to the users collection.', 'error');
+            return;
+        }
+        var headers = [
+            'Full Name',
+            'Email Address',
+            'Company / Distributor Name',
+            'Mobile Number',
+            'Province / Territory',
+            'District',
+            'Tehsil / Taluka',
+            'CNIC / ID Card Number',
+            'User Role',
+            'Subscription Plan',
+            'Payment Method',
+            'Transaction ID / Reference Number',
+            'Account Status',
+            'Payment Status',
+            'Request Type',
+            'Registration Date',
+            'Firebase UID'
+        ];
+        function csvCell(value) {
+            var s = String(value == null || value === '' ? 'N/A' : value);
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+        var rows = registrationUsers.map(function (u) {
+            var f = ptRegistrationFields(u);
+            var created = u.createdAt || u.pendingSince || u.registeredAt || '';
+            if (created && typeof created.toDate === 'function') created = created.toDate().toISOString();
+            else if (created && typeof created === 'object' && created.seconds) created = new Date(created.seconds * 1000).toISOString();
+            return [
+                f[0][1], f[1][1], f[2][1], f[3][1], f[4][1], f[5][1], f[6][1],
+                f[7][1], f[8][1], f[9][1], f[10][1], f[11][1], f[12][1],
+                ptRegistrationValue(u, ['paymentStatus']),
+                ptRegistrationValue(u, ['requestType']),
+                created || 'N/A',
+                ptRegistrationValue(u, ['firebaseUid','uid'])
+            ].map(csvCell).join(',');
+        });
+        // UTF-8 BOM makes Urdu/English text and column headings open correctly in Excel.
+        var csv = '\uFEFF' + [headers.map(csvCell).join(',')].concat(rows).join('\r\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pharmatracker_registration_details_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+        toast('Complete registration details exported: ' + registrationUsers.length + ' user(s).', 'success');
+    };
+
     window.ptEnsExportLogPDF = async function () {
         if (!isAdmin()) return;
         var details = $id('pt-ens-registration-details');
