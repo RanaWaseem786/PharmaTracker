@@ -3044,7 +3044,7 @@ function changeSiteLanguage(language){
                 <div class="prem-step-line"></div>
                 <div class="prem-step" onclick="switchSignupStep(2)" style="cursor:pointer;"><div class="dot">2</div><div class="lbl">Profile Details</div></div>
                 <div class="prem-step-line"></div>
-                <div class="prem-step" onclick="switchSignupStep(3)" style="cursor:pointer;"><div class="dot">3</div><div class="lbl">Complete Profile</div></div>
+                <div class="prem-step" onclick="switchSignupStep(3)" style="cursor:pointer;"><div class="dot">3</div><div class="lbl">Payment &amp; Submit</div></div>
             </div>
 
             <div class="auth-tabs">
@@ -3152,31 +3152,8 @@ function changeSiteLanguage(language){
                     <input class="auth-input" type="password" id="signup-confirm" placeholder="Repeat password">
                 </div>
             </div>
-            <!-- Legacy payment step retained for paid-signup compatibility; hidden because new accounts start on the free trial. -->
-            <div class="payment-box signup-payment-legacy">
-                <div class="payment-box-title"><i class="fas fa-gem"></i> <span id="signup-plan-name">Basic</span> <span class="amt" id="pay-amt-display">Rs. 1,000 / month</span></div>
-                <div class="plan-select-row" id="signup-plan-row"></div>
-                <div class="pay-method-row pay-method-row-3">
-                    <div class="pay-method selected" id="pm-jazzcash" onclick="selectPayMethod('jazzcash')"><i class="fas fa-mobile-alt"></i> JazzCash</div>
-                    <div class="pay-method" id="pm-easypaisa" onclick="selectPayMethod('easypaisa')"><i class="fas fa-mobile-alt"></i> EasyPaisa</div>
-                    <div class="pay-method" id="pm-card" onclick="selectPayMethod('card')"><i class="fas fa-credit-card"></i> Card <small>(International)</small></div>
-                </div>
-                <div class="pay-method-number" id="pay-mobile-block">
-                    <span><small>Send payment to</small><span id="pay-number-display">0332 7282070</span></span>
-                    <button type="button" class="pay-copy-btn" onclick="copyPayNumber()"><i class="fas fa-copy"></i> Copy</button>
-                </div>
-                <div class="pay-card-block" id="pay-card-block" style="display:none">
-                    <div class="pay-intl-badge"><i class="fas fa-lock"></i> Secure card checkout · Visa / Mastercard / Debit</div>
-                    <p class="pay-card-note">Pay online in USD. Card details are entered only on the PCI-compliant hosted checkout — PharmaTracker never sees or stores them. Your plan activates automatically after server-side verification.</p>
-                    <button type="button" class="auth-btn" onclick="ptStartCardPayment('signup')"><i class="fas fa-credit-card"></i> <span id="pay-card-btn-label">Pay securely</span></button>
-                    <div class="pay-card-status" id="pay-card-status"></div>
-                </div>
-                <div class="auth-field" style="margin-bottom:0">
-                    <label>Transaction ID / Reference No.</label>
-                    <input class="auth-input" type="text" id="signup-txnid" placeholder="e.g. 123456789012" required>
-                </div>
-                <div class="payment-note"><i class="fas fa-info-circle"></i> <span id="pay-note-text">After sending your payment, enter the Transaction ID here. Your account will be activated once the admin verifies the payment (valid for 1 month).</span></div>
-            </div>
+            <!-- Subscription and payment selection is intentionally shown on the final signup step. -->
+            
             <button type="button" class="auth-btn" id="pt-signup-next-1" onclick="ptSignupNext(1)">Continue to Profile Details <i class="fas fa-arrow-right"></i></button>
             </section>
 
@@ -3226,11 +3203,35 @@ function changeSiteLanguage(language){
                 </div>
             </section>
 
-            <section class="pt-signup-step" id="pt-signup-step-3" aria-label="Complete Profile">
+            <section class="pt-signup-step" id="pt-signup-step-3" aria-label="Payment and Submit">
+                <div class="payment-box signup-payment-legacy">
+                <div class="payment-box-title"><i class="fas fa-gem"></i> <span id="signup-plan-name">Basic</span> <span class="amt" id="pay-amt-display">Rs. 1,000 / month</span></div>
+                <div class="plan-select-row" id="signup-plan-row"></div>
+                <div class="pay-method-row pay-method-row-3">
+                    <div class="pay-method selected" id="pm-jazzcash" onclick="selectPayMethod('jazzcash')"><i class="fas fa-mobile-alt"></i> JazzCash</div>
+                    <div class="pay-method" id="pm-easypaisa" onclick="selectPayMethod('easypaisa')"><i class="fas fa-mobile-alt"></i> EasyPaisa</div>
+                    <div class="pay-method" id="pm-card" onclick="selectPayMethod('card')"><i class="fas fa-credit-card"></i> Card <small>(International)</small></div>
+                </div>
+                <div class="pay-method-number" id="pay-mobile-block">
+                    <span><small>Send payment to</small><span id="pay-number-display">0332 7282070</span></span>
+                    <button type="button" class="pay-copy-btn" onclick="copyPayNumber()"><i class="fas fa-copy"></i> Copy</button>
+                </div>
+                <div class="pay-card-block" id="pay-card-block" style="display:none">
+                    <div class="pay-intl-badge"><i class="fas fa-lock"></i> Secure card checkout · Visa / Mastercard / Debit</div>
+                    <p class="pay-card-note">Pay online in USD. Card details are entered only on the PCI-compliant hosted checkout — PharmaTracker never sees or stores them. Your plan activates automatically after server-side verification.</p>
+                    <button type="button" class="auth-btn" onclick="ptStartCardPayment('signup')"><i class="fas fa-credit-card"></i> <span id="pay-card-btn-label">Pay securely</span></button>
+                    <div class="pay-card-status" id="pay-card-status"></div>
+                </div>
+                <div class="auth-field" style="margin-bottom:0">
+                    <label>Transaction ID / Reference No.</label>
+                    <input class="auth-input" type="text" id="signup-txnid" placeholder="e.g. 123456789012" required>
+                </div>
+                <div class="payment-note"><i class="fas fa-info-circle"></i> <span id="pay-note-text">After sending your payment, enter the Transaction ID here. Your account will be activated once the admin verifies the payment (valid for 1 month).</span></div>
+            </div>
                 <div class="auth-error" id="pt-signup-step3-error" role="alert" aria-live="assertive" style="display:none;margin:12px 0"></div>
                 <div class="auth-success" id="pt-signup-review"></div>
                 <div id="pt-signup-live-status" role="status" aria-live="polite" style="display:none;margin:12px 0;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.5;text-align:center;background:rgba(245,190,70,.12);border:1px solid rgba(245,190,70,.35);color:var(--text)"></div>
-                <p style="font-size:12px;color:var(--muted);text-align:center;margin:12px 0 18px">Review your information and create your PharmaTracker account.</p>
+                <p style="font-size:12px;color:var(--muted);text-align:center;margin:12px 0 18px">Choose your subscription plan, select a payment method, enter your transaction reference, and then create your account.</p>
                 <div class="auth-name-row">
                     <button type="button" class="auth-btn" style="flex:1" onclick="ptSignupBack(3)"><i class="fas fa-arrow-left"></i> Back</button>
                     <button class="auth-btn" id="signup-btn" style="flex:1" onclick="doSignup()"><i class="fas fa-user-plus"></i> Create Account</button>
@@ -19949,11 +19950,21 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     if (Number(fromStep) === 2) {
       const error = ptValidateProfile();
       if (error) { ptSetError(error); return; }
+      const plan = (typeof ensureSelectedPlan === 'function') ? ensureSelectedPlan('signup') : null;
+      const method = (typeof selectedPay !== 'undefined' && selectedPay.signup) ? selectedPay.signup : '';
+      const txnId = ptText('signup-txnid');
+      if (!plan) { ptSetError('Please select an available subscription plan.'); return; }
+      if (!['jazzcash', 'easypaisa', 'card'].includes(method)) { ptSetError('Please select a payment method.'); return; }
+      if (method !== 'card' && !txnId) { ptSetError('Please enter the Transaction ID / Reference No. after sending your payment.'); return; }
       const review = ptEl('pt-signup-review');
       if (review) {
+        const methodLabel = method === 'jazzcash' ? 'JazzCash' : method === 'easypaisa' ? 'EasyPaisa' : 'Card';
         review.textContent = 'Name: ' + ptText('signup-fullname') +
           ' | Mobile: ' + ptText('signup-mobile') +
           ' | Location: ' + [ptText('signup-tehsil'), ptText('signup-district'), ptText('signup-province')].join(', ') +
+          ' | Plan: ' + plan.name +
+          ' | Payment: ' + methodLabel +
+          (txnId ? ' | Transaction ID: ' + txnId : '') +
           (ptText('signup-cnic') ? ' | CNIC: ' + ptText('signup-cnic') : '');
         review.classList.add('show');
       }
@@ -19989,6 +20000,11 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     const tehsil = ptText('signup-tehsil');
     const cnic = ptText('signup-cnic');
     const txnId = ptText('signup-txnid');
+    const submitPlan = (typeof ensureSelectedPlan === 'function') ? ensureSelectedPlan('signup') : null;
+    const submitMethod = (typeof selectedPay !== 'undefined' && selectedPay.signup) ? selectedPay.signup : '';
+    if (!submitPlan) { ptSetError('Please select an available subscription plan.'); return; }
+    if (!['jazzcash', 'easypaisa', 'card'].includes(submitMethod)) { ptSetError('Please select a payment method.'); return; }
+    if (submitMethod !== 'card' && !txnId) { ptSetError('Please enter the Transaction ID / Reference No. after sending your payment.'); return; }
     const errEl = ptEl('signup-error');
     const okEl = ptEl('signup-success');
     if (errEl) errEl.classList.remove('show');
