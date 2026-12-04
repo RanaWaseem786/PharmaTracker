@@ -3234,7 +3234,7 @@ function changeSiteLanguage(language){
                 <p style="font-size:12px;color:var(--muted);text-align:center;margin:12px 0 18px">Choose your subscription plan, select a payment method, enter your transaction reference, and then create your account.</p>
                 <div class="auth-name-row">
                     <button type="button" class="auth-btn" style="flex:1" onclick="ptSignupBack(3)"><i class="fas fa-arrow-left"></i> Back</button>
-                    <button class="auth-btn" id="signup-btn" style="flex:1" onclick="doSignup()"><i class="fas fa-user-plus"></i> Create Account</button>
+                    <button class="auth-btn" id="signup-btn" style="flex:1" onclick="ptFinalDoSignup()"><i class="fas fa-user-plus"></i> Create Account</button>
                 </div>
             </section>
 
@@ -19985,7 +19985,9 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     const lname = nameParts.join(' ');
     const email = ptText('signup-email').toLowerCase();
     const company = ptText('signup-company');
-    const pw = ptEl('signup-password').value;
+    const passwordEl = ptEl('signup-password');
+    if (!passwordEl) { ptSetError('The signup password field is missing. Please refresh the page and try again.'); return; }
+    const pw = passwordEl.value;
     const mobile = ptText('signup-mobile');
     const province = ptText('signup-province');
     const district = ptText('signup-district');
@@ -20009,6 +20011,7 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     const submit = ptEl('signup-btn');
     const originalButtonHtml = submit ? submit.innerHTML : '';
     ptSignupSubmitting = true;
+    window.__ptRecoveredPendingRegistration = false;
     if (submit) {
       submit.disabled = true;
       submit.setAttribute('aria-busy', 'true');
@@ -20043,8 +20046,18 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         authUser = credential.user;
         const existingProfile = await ptWithTimeout(db.collection('users').doc(normalizedEmail).get(), 'Checking your registration profile', 45000);
         if (existingProfile.exists) {
-          await auth.signOut();
-          throw new Error('An account with this email already exists. Please sign in instead.');
+          const existingData = existingProfile.data() || {};
+          const sameIdentity = String(existingData.firebaseUid || '') === String(authUser.uid);
+          const sameEmail = String(existingData.email || '').toLowerCase() === normalizedEmail;
+          const stillPending = String(existingData.status || '').toLowerCase() === 'pending';
+          if (sameIdentity && sameEmail && stillPending) {
+            // The previous attempt already saved this exact user's pending profile.
+            // Continue to the success screen instead of treating it as a duplicate.
+            window.__ptRecoveredPendingRegistration = true;
+          } else {
+            await auth.signOut();
+            throw new Error('An account with this email already exists. Please sign in instead.');
+          }
         }
       }
 
@@ -20077,29 +20090,50 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
 
       ptSignupStatus('Saving your registration and sending it for admin approval…', 'loading');
       const userRef = db.collection('users').doc(normalizedEmail);
-      await ptWithTimeout(userRef.set(user, { merge: false }), 'Saving your account to Firestore', 45000);
-      const savedSnapshot = await ptWithTimeout(userRef.get(), 'Verifying your saved registration', 30000);
-      if (!savedSnapshot.exists || String((savedSnapshot.data() || {}).status || '').toLowerCase() !== 'pending') {
-        throw new Error('Firebase did not confirm the pending registration record. Please contact the administrator before trying again.');
+      if (!window.__ptRecoveredPendingRegistration) {
+        await ptWithTimeout(userRef.set(user, { merge: false }), 'Saving your account to Firestore', 45000);
       }
+      const savedSnapshot = await ptWithTimeout(userRef.get(), 'Verifying your saved registration', 30000);
+      const savedData = savedSnapshot.exists ? (savedSnapshot.data() || {}) : {};
+      if (
+        !savedSnapshot.exists ||
+        String(savedData.status || '').toLowerCase() !== 'pending' ||
+        String(savedData.firebaseUid || '') !== String(authUser.uid) ||
+        String(savedData.email || '').toLowerCase() !== normalizedEmail
+      ) {
+        throw new Error('Firestore did not verify the pending profile for this Firebase user. Check the users/{email} security rule and the browser console for the exact Firebase error.');
+      }
+      window.__ptRecoveredPendingRegistration = false;
 
       /* Firestore persistence is the account-creation success condition. Show
          the confirmation immediately; email delivery is a separate notification. */
       auth.signOut().catch(signOutError => console.warn('Registration saved, but sign-out cleanup was delayed:', signOutError));
 
-      const confirmation = 'Account created successfully. Your account is pending admin approval. You can sign in once the admin activates it.';
-      if (okEl) { okEl.textContent = confirmation; okEl.classList.add('show'); }
+      const confirmation = 'Account created successfully! Your account is pending admin approval. You can sign in once the admin activates it.';
+      // Always show a visible confirmation in the signup form first; the pending
+      // screen is a second presentation, not the only place the message appears.
+      if (okEl) {
+        okEl.textContent = confirmation;
+        okEl.style.display = 'block';
+        okEl.classList.add('show');
+      }
+      ptSignupStatus(confirmation, 'success');
       const pendingTitle = ptEl('pending-title');
       const pendingText = ptEl('pending-text');
       if (pendingTitle) pendingTitle.textContent = 'Account created successfully';
       if (pendingText) pendingText.textContent = confirmation + ' Your request is recorded in the Admin Approvals queue.';
       const pendingForm = ptEl('form-pending');
       if (pendingForm) {
+        const pendingMessage = ptEl('pending-text');
+        if (pendingMessage) pendingMessage.textContent = confirmation + ' Your request is recorded in the Admin Approvals queue.';
         document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.auth-form').forEach(el => el.classList.remove('active'));
         pendingForm.classList.add('active');
       } else {
-        ptSignupStatus(confirmation, 'success');
+        // Fallback: keep the signup form open with the success message visible.
+        const signupForm = ptEl('form-signup');
+        if (signupForm) signupForm.classList.add('active');
+        if (okEl) okEl.scrollIntoView({behavior:'smooth', block:'center'});
       }
 
       /* EmailJS is supplementary only. Never keep the Create Account button
@@ -20131,8 +20165,13 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
         try { await auth.signOut(); } catch (signOutError) { console.warn('Could not sign out after registration error:', signOutError); }
       }
       let message = (typeof authErrorMessage === 'function') ? authErrorMessage(e) : (e && e.message ? e.message : 'Could not create your account. Please try again.');
-      if (e && e.code === 'permission-denied') {
-        message = 'Firestore permission denied while saving your account. Check the users/{email} create rule for authenticated users, then retry.';
+      const firebaseCode = e && e.code ? String(e.code) : '';
+      if (firebaseCode.includes('permission-denied')) {
+        message = 'Firestore blocked the registration write/read. The users/{email} rule must allow this signed-in email to create and read its own pending profile. Firebase error: ' + firebaseCode;
+      } else if (firebaseCode === 'auth/email-already-in-use') {
+        message = 'This email already has a Firebase account. Please sign in, or use password reset if you cannot access it.';
+      } else if (e && /taking too long/i.test(String(e.message || ''))) {
+        message = String(e.message) + ' If Firebase Authentication succeeds but Firestore is blocked, check the users collection rules.';
       }
       ptSetError(message);
       ptSignupStatus(message, 'error');
@@ -20198,6 +20237,10 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
     if (box) box.classList.add('pt-auth-login');
     ptSetSignupStep(1);
   }
+
+  // Explicit entry point for the visible signup button. This prevents any older
+  // legacy doSignup declaration elsewhere in this single-file app from being called.
+  window.ptFinalDoSignup = window.doSignup;
 })();
 </script>
 
