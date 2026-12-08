@@ -3528,11 +3528,19 @@ function changeSiteLanguage(language){
 .pt-layout-toggle:hover{filter:brightness(1.08)}
 .pt-sidebar-toggle{margin:0 0 10px auto;width:34px;padding:0;}
 .logo{position:relative;flex-wrap:wrap;}
-.pt-toolbar-toggle{margin-right:10px;}
-.pt-toolbar-toggle .pt-toggle-chevron{transition:transform .22s ease;}
-#ptToolbarControls{overflow:hidden;max-height:360px;opacity:1;transition:max-height .25s ease,opacity .2s ease,margin .25s ease;}
-body.pt-toolbar-collapsed #ptToolbarControls{max-height:0;opacity:0;pointer-events:none;margin:0!important;padding-top:0!important;padding-bottom:0!important;}
-body.pt-toolbar-collapsed .pt-toolbar-toggle .pt-toggle-chevron{transform:rotate(180deg)}
+/* Compact toolbar visibility control stays outside the collapsible controls. */
+.pt-toolbar-toggle{min-width:38px;width:auto;height:34px;padding:0 10px;margin:0;gap:6px;font-size:11px;white-space:nowrap;}
+.pt-toolbar-toggle i{font-size:12px;}
+#ptToolbarControls{min-width:0;max-height:1400px;height:auto;opacity:1;visibility:visible;overflow:visible;transition:max-height .28s ease,opacity .2s ease,visibility .2s ease,margin .25s ease;}
+body.pt-toolbar-collapsed #ptToolbarControls{max-height:0;height:0;opacity:0;visibility:hidden;pointer-events:none;margin:0!important;padding-top:0!important;padding-bottom:0!important;}
+/* Keep dropdowns above dashboard content and outside clipping/stacking traps. */
+.main .topbar{position:sticky;top:0;z-index:500;overflow:visible;}
+#ptToolbarControls{position:relative;z-index:501;overflow:visible!important;}
+.rt-switcher{position:relative;z-index:502;}
+.rt-switcher.open{z-index:1200;}
+#rtSwitcherMenu,#slicerPanel{position:absolute;z-index:1300!important;max-height:min(60vh,420px);overflow-y:auto;overscroll-behavior:contain;}
+#slicerPanel{width:min(340px,calc(100vw - 32px));}
+.rt-switcher-menu.show{display:block;}
 body.pt-sidebar-collapsed{--sidebar-w:68px!important;}
 body.pt-sidebar-collapsed .sidebar{width:68px!important;}
 body.pt-sidebar-collapsed .main{margin-left:68px!important;width:calc(100% - 68px)!important;}
@@ -3558,15 +3566,18 @@ body.pt-sidebar-collapsed .sidebar-footer .user-card button{display:none!importa
 .main[data-theme="light-clean"] canvas{color:#344054;}
 .main[data-theme="light-clean"] :is(.tooltip,.tippy-box,[role="tooltip"],[role="dialog"],[role="listbox"]){color:#182230;}
 @media(max-width:900px){.main{min-width:0}.topbar{flex-wrap:wrap}.topbar-actions{flex-wrap:wrap}}
-@media(max-width:700px){body:not(.pt-sidebar-collapsed) .sidebar{width:min(220px,78vw)!important}body:not(.pt-sidebar-collapsed) .main{margin-left:min(220px,78vw)!important;width:calc(100% - min(220px,78vw))!important}.pt-toolbar-toggle span{display:none}#ptToolbarControls{max-height:520px}}
+@media(max-width:900px){.main .topbar{align-items:flex-start}.topbar-actions{width:100%;flex-wrap:wrap;min-width:0}.rt-switcher-menu{max-width:calc(100vw - 24px)}}
+@media(max-width:700px){body:not(.pt-sidebar-collapsed) .sidebar{width:min(220px,78vw)!important}body:not(.pt-sidebar-collapsed) .main{margin-left:min(220px,78vw)!important;width:calc(100% - min(220px,78vw))!important}.pt-toolbar-toggle{align-self:flex-start}.pt-toolbar-toggle span{display:inline}#ptToolbarControls{max-height:1600px}.main .topbar{gap:8px}}
+@media(max-width:480px){.main .topbar{padding:10px 12px}.topbar-actions{gap:7px}.topbar-actions>.btn{max-width:100%;white-space:normal}.search-wrap{flex:1 1 150px}.search-wrap input{width:100%}.rt-switcher-menu{right:auto;left:0;max-width:calc(100vw - 24px)}#slicerPanel{left:0;right:auto}}
+@media(prefers-reduced-motion:reduce){#ptToolbarControls{transition:none!important}}
 @media(prefers-reduced-motion:reduce){.main,.sidebar,#ptToolbarControls,.pt-toggle-chevron{transition:none!important}}
 </style>
 <script id="pt-ui-improvements-script">
 (function(){
   function setState(key,cls,button,expanded){document.body.classList.toggle(cls,!expanded);if(button){button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-label',(expanded?'Collapse ':'Expand ')+(key==='sidebar'?'sidebar':'top toolbar'));button.title=(expanded?'Collapse ':'Expand ')+(key==='sidebar'?'sidebar':'top toolbar');}}
   window.ptToggleSidebar=function(){var collapsed=!document.body.classList.contains('pt-sidebar-collapsed');setState('sidebar','pt-sidebar-collapsed',document.getElementById('ptSidebarToggle'),!collapsed);try{localStorage.setItem('pt_sidebar_collapsed',collapsed?'1':'0')}catch(e){};var b=document.getElementById('ptSidebarToggle');if(b)b.innerHTML=collapsed?'<i class="fas fa-angles-right"></i>':'<i class="fas fa-angles-left"></i>';};
-  window.ptToggleToolbar=function(){var collapsed=!document.body.classList.contains('pt-toolbar-collapsed');setState('toolbar','pt-toolbar-collapsed',document.getElementById('ptToolbarToggle'),!collapsed);try{localStorage.setItem('pt_toolbar_collapsed',collapsed?'1':'0')}catch(e){}};
-  function init(){var side=false,bar=false;try{side=localStorage.getItem('pt_sidebar_collapsed')==='1';bar=localStorage.getItem('pt_toolbar_collapsed')==='1'}catch(e){};if(side){document.body.classList.add('pt-sidebar-collapsed');var b=document.getElementById('ptSidebarToggle');if(b){b.setAttribute('aria-expanded','false');b.innerHTML='<i class="fas fa-angles-right"></i>';b.title='Expand sidebar';}}if(bar){document.body.classList.add('pt-toolbar-collapsed');var t=document.getElementById('ptToolbarToggle');if(t){t.setAttribute('aria-expanded','false');t.title='Expand top toolbar';}}var theme=window.__ptInitialTheme||'modern-dark';var m=document.querySelector('.main'),s=document.querySelector('.sidebar');if(m)m.setAttribute('data-theme',theme);if(s)s.setAttribute('data-theme',theme);}
+  window.ptToggleToolbar=function(){var collapsed=!document.body.classList.contains('pt-toolbar-collapsed');var button=document.getElementById('ptToolbarToggle');document.body.classList.toggle('pt-toolbar-collapsed',collapsed);if(button){button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Show toolbar':'Hide toolbar');button.title=collapsed?'Show toolbar':'Hide toolbar';button.innerHTML=collapsed?'<i class="fas fa-eye" aria-hidden="true"></i><span>Show</span>':'<i class="fas fa-eye-slash" aria-hidden="true"></i><span>Hide</span>';}try{localStorage.setItem('pt_toolbar_collapsed',collapsed?'1':'0')}catch(e){}};
+  function init(){var side=false,bar=false;try{side=localStorage.getItem('pt_sidebar_collapsed')==='1';bar=localStorage.getItem('pt_toolbar_collapsed')==='1'}catch(e){};if(side){document.body.classList.add('pt-sidebar-collapsed');var b=document.getElementById('ptSidebarToggle');if(b){b.setAttribute('aria-expanded','false');b.innerHTML='<i class="fas fa-angles-right"></i>';b.title='Expand sidebar';}}var t=document.getElementById('ptToolbarToggle');if(bar){document.body.classList.add('pt-toolbar-collapsed');if(t){t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Show toolbar');t.title='Show toolbar';t.innerHTML='<i class="fas fa-eye" aria-hidden="true"></i><span>Show</span>';}}else if(t){t.setAttribute('aria-expanded','true');t.setAttribute('aria-label','Hide toolbar');t.title='Hide toolbar';t.innerHTML='<i class="fas fa-eye-slash" aria-hidden="true"></i><span>Hide</span>'; }var theme=window.__ptInitialTheme||'modern-dark';var m=document.querySelector('.main'),s=document.querySelector('.sidebar');if(m)m.setAttribute('data-theme',theme);if(s)s.setAttribute('data-theme',theme);}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
@@ -3616,8 +3627,8 @@ body.pt-sidebar-collapsed .sidebar-footer .user-card button{display:none!importa
 <div class="main hidden">
     <!-- Topbar -->
     <div class="topbar">
+        <button type="button" id="ptToolbarToggle" class="pt-layout-toggle pt-toolbar-toggle" onclick="ptToggleToolbar()" aria-label="Hide toolbar" aria-expanded="true" title="Hide toolbar"><i class="fas fa-eye-slash" aria-hidden="true"></i><span>Hide</span></button>
         <div class="page-heading">
-            <button type="button" id="ptToolbarToggle" class="pt-layout-toggle pt-toolbar-toggle" onclick="ptToggleToolbar()" aria-label="Collapse top toolbar" aria-expanded="true" title="Collapse top toolbar"><i class="fas fa-sliders"></i><span>Toolbar</span><i class="fas fa-chevron-up pt-toggle-chevron"></i></button>
             <h2 id="pageTitle">Sales Dashboard</h2>
             <p id="pageDesc">Pharmaceutical sales overview and key metrics</p>
         </div>
