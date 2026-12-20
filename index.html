@@ -6870,10 +6870,41 @@ self.onmessage = function(e) {
     if (msg.type === 'parse') ptParse(msg);
     else if (msg.type === 'process') ptProcess(msg);
 };
-function ptParse(msg) {
+async function ptParse(msg) {
     _ptRows = null; _ptBusy = false;
     try {
-        var fileData = msg.fileData, ext = msg.ext;
+        var ext = msg.ext;
+        var fileData = msg.file;
+        if (fileData && typeof fileData.arrayBuffer === 'function') {
+            if (fileData.stream && typeof fileData.stream === 'function') {
+                var streamReader = fileData.stream().getReader();
+                var byteParts = [], byteTotal = 0, lastReadPct = -1;
+                try {
+                    while (true) {
+                        var part = await streamReader.read();
+                        if (part.done) break;
+                        byteParts.push(part.value);
+                        byteTotal += part.value.byteLength;
+                        var readPct = fileData.size ? Math.floor(byteTotal / fileData.size * 100) : 100;
+                        if (readPct !== lastReadPct) {
+                            self.postMessage({ type: 'progress', pct: Math.min(14, readPct * 0.14), label: 'Reading file… ' + readPct + '%' });
+                            lastReadPct = readPct;
+                        }
+                    }
+                } finally { try { streamReader.releaseLock(); } catch (_) {} }
+                var merged = new Uint8Array(byteTotal), byteOffset = 0;
+                for (var partIndex = 0; partIndex < byteParts.length; partIndex++) {
+                    merged.set(byteParts[partIndex], byteOffset);
+                    byteOffset += byteParts[partIndex].byteLength;
+                }
+                byteParts = null;
+                fileData = ext === 'csv' ? new TextDecoder('utf-8').decode(merged) : merged.buffer;
+            } else {
+                fileData = ext === 'csv' ? await fileData.text() : await fileData.arrayBuffer();
+            }
+        } else {
+            fileData = msg.fileData; // backward-compatible worker message
+        }
         self.postMessage({ type: 'progress', pct: 15, label: 'Parsing workbook…' });
         var readOpts = ext === 'csv'
             ? { type: 'string', dense: true, cellFormula: false, cellStyles: false, cellHTML: false, cellNF: false, cellText: false }
@@ -7069,32 +7100,44 @@ async function ptLogFileUpload(meta) {
 let _ptWorkerJob = null;
 let _ptImportInFlight = false;
 
-function ptHashFileContent(fileData, fileSize) {
+/* Stream a sparse content fingerprint without allocating a full-file buffer.
+   The sample stride and hash are deterministic for a given file size. */
+async function ptHashFileBlob(file, onProgress) {
     try {
-        let h1 = 0x811c9dc5 >>> 0;
-        let h2 = 0x01000193 >>> 0;
-        if (typeof fileData === 'string') {
-            const step = fileData.length > 262144 ? Math.ceil(fileData.length / 262144) : 1;
-            for (let i = 0; i < fileData.length; i += step) {
-                const c = fileData.charCodeAt(i);
-                h1 = Math.imul(h1 ^ (c & 0xff), 0x01000193) >>> 0;
-                h2 = Math.imul(h2 ^ ((c >>> 8) & 0xff), 0x01000193) >>> 0;
+        const size = Number(file.size) || 0;
+        const step = size > 524288 ? Math.ceil(size / 524288) : 1;
+        let h1 = 0x811c9dc5 >>> 0, h2 = 0x01000193 >>> 0, offset = 0, nextSample = 0;
+        if (file.stream && typeof file.stream === 'function') {
+            const reader = file.stream().getReader();
+            try {
+                while (true) {
+                    const part = await reader.read();
+                    if (part.done) break;
+                    const bytes = part.value;
+                    const end = offset + bytes.length;
+                    while (nextSample < end) {
+                        const b = bytes[nextSample - offset];
+                        h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+                        h2 = Math.imul(h2 ^ ((b + (nextSample & 0xff)) & 0xff), 0x01000193) >>> 0;
+                        nextSample += step;
+                    }
+                    offset = end;
+                    if (typeof onProgress === 'function') {
+                        try { onProgress(size ? Math.min(100, offset / size * 100) : 100); } catch (_) {}
+                    }
+                }
+            } finally { try { reader.releaseLock(); } catch (_) {} }
+        } else {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            for (let i = 0; i < bytes.length; i += step) {
+                const b = bytes[i];
+                h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+                h2 = Math.imul(h2 ^ ((b + (i & 0xff)) & 0xff), 0x01000193) >>> 0;
             }
-            return 's:' + fileData.length + ':' + h1.toString(16) + h2.toString(16);
+            if (typeof onProgress === 'function') { try { onProgress(100); } catch (_) {} }
         }
-        const bytes = fileData instanceof ArrayBuffer ? new Uint8Array(fileData)
-            : (ArrayBuffer.isView(fileData) ? new Uint8Array(fileData.buffer, fileData.byteOffset, fileData.byteLength) : null);
-        if (!bytes) return 'u:' + (fileSize || 0);
-        const step = bytes.length > 524288 ? Math.ceil(bytes.length / 524288) : 1;
-        for (let i = 0; i < bytes.length; i += step) {
-            const b = bytes[i];
-            h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
-            h2 = Math.imul(h2 ^ ((b + (i & 0xff)) & 0xff), 0x01000193) >>> 0;
-        }
-        return 'b:' + bytes.length + ':' + h1.toString(16) + h2.toString(16);
-    } catch (e) {
-        return 'f:' + (fileSize || 0);
-    }
+        return 'b:' + size + ':' + h1.toString(16) + h2.toString(16);
+    } catch (e) { return 'f:' + (Number(file && file.size) || 0); }
 }
 
 async function handleFile(input) {
@@ -7145,15 +7188,14 @@ async function handleFile(input) {
         );
 
         try {
-            // Real byte-level progress via FileReader (uploading = 1–18%).
-            // Binary payloads are still transferred (not cloned) to the worker.
-            const fileData = await readFileWithProgress(file, ext === 'csv' ? 'text' : 'buffer', (loaded, ftotal) => {
-                const pct = ftotal > 0 ? 1 + Math.round((loaded / ftotal) * 17) : 2;
-                setLoadingProgress(pct, `Uploading: ${file.name}… ${ftotal > 0 ? Math.round(loaded / ftotal * 100) : 0}%`);
+            const worker = getXlsxWorker();
+            let fileData = null;
+            // The worker reads the File/Blob directly. This avoids a second
+            // full-size main-thread ArrayBuffer and its transfer/GC overhead.
+            const contentHash = await ptHashFileBlob(file, pct => {
+                setLoadingProgress(1 + Math.round(pct * 0.17), `Checking file: ${file.name}… ${Math.round(pct)}%`);
             });
-
-            // Prevent accidental duplicate upload of the exact same file content
-            const contentHash = ptHashFileContent(fileData, file.size);
+            setLoadingProgress(18, `Preparing: ${file.name}…`);
             let existingDuplicateName = null;
             uploadedFiles.forEach((info, existingId) => {
                 if (existingId !== fileId && info && info.rowCount > 0 && info.contentHash && info.contentHash === contentHash) {
@@ -7166,15 +7208,19 @@ async function handleFile(input) {
                 showToast(`Duplicate upload prevented: "${file.name}" matches already uploaded file "${existingDuplicateName}".`, 'warning');
                 continue;
             }
-            if (uploadedFiles.has(fileId)) {
-                uploadedFiles.get(fileId).contentHash = contentHash;
-            }
+            if (uploadedFiles.has(fileId)) uploadedFiles.get(fileId).contentHash = contentHash;
 
-            const worker = getXlsxWorker();
+            if (!worker) {
+                // Compatibility fallback only: browsers without Worker support.
+                fileData = await readFileWithProgress(file, ext === 'csv' ? 'text' : 'buffer', (loaded, total) => {
+                    const pct = total > 0 ? 1 + Math.round((loaded / total) * 17) : 2;
+                    setLoadingProgress(pct, `Reading: ${file.name}… ${total > 0 ? Math.round(loaded / total * 100) : 0}%`);
+                });
+            }
             if (worker) {
                 /* Fast path: parse + validate + build rows in the worker,
-                   streaming validated batches back with real progress. */
-                const parsed = await ptParseViaWorker(worker, fileData, ext, file);
+                   reading the source Blob there to minimize main-thread memory. */
+                const parsed = await ptParseViaWorker(worker, file, ext, file);
                 const headers = (parsed && parsed.headers) || [];
                 if (!headers.length || !parsed.totalRows) {
                     showToast(`⚠️ File "${file.name}" appears empty!`, 'warning');
@@ -7248,12 +7294,9 @@ function ptParseViaWorker(worker, fileData, ext, file) {
             }
         };
         worker.addEventListener('message', onMsg);
-        if (fileData instanceof ArrayBuffer) {
-            // Transfer ownership; do not clone large binary payloads.
-            worker.postMessage({ type: 'parse', fileData, ext }, [fileData]);
-        } else {
-            worker.postMessage({ type: 'parse', fileData, ext });
-        }
+        // File is a lightweight structured-cloneable Blob reference; bytes are
+        // read inside the worker so the main thread never allocates a full copy.
+        worker.postMessage({ type: 'parse', file, ext });
     });
 }
 
