@@ -6855,7 +6855,9 @@ function getXlsxWorker() {
     if (_xlsxWorker) return _xlsxWorker;
     try {
         const libEl = document.getElementById('xlsx-lib');
-        const libSrc = libEl ? libEl.textContent : '';
+        const libSrc = libEl ? libEl.textContent.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, function (ch) {
+            return '\\x' + ch.charCodeAt(0).toString(16).padStart(2, '0');
+        }) : '';
         /* The worker runs the SAME validation code as the main thread
            (injected single source), so both paths import byte-identical data. */
         const sharedSrc = ptCreateRowProcessor.toString() + '\n' + ptBuildMI.toString();
