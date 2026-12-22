@@ -6876,32 +6876,11 @@ async function ptParse(msg) {
         var ext = msg.ext;
         var fileData = msg.file;
         if (fileData && typeof fileData.arrayBuffer === 'function') {
-            if (fileData.stream && typeof fileData.stream === 'function') {
-                var streamReader = fileData.stream().getReader();
-                var byteParts = [], byteTotal = 0, lastReadPct = -1;
-                try {
-                    while (true) {
-                        var part = await streamReader.read();
-                        if (part.done) break;
-                        byteParts.push(part.value);
-                        byteTotal += part.value.byteLength;
-                        var readPct = fileData.size ? Math.floor(byteTotal / fileData.size * 100) : 100;
-                        if (readPct !== lastReadPct) {
-                            self.postMessage({ type: 'progress', pct: Math.min(14, readPct * 0.14), label: 'Reading file… ' + readPct + '%' });
-                            lastReadPct = readPct;
-                        }
-                    }
-                } finally { try { streamReader.releaseLock(); } catch (_) {} }
-                var merged = new Uint8Array(byteTotal), byteOffset = 0;
-                for (var partIndex = 0; partIndex < byteParts.length; partIndex++) {
-                    merged.set(byteParts[partIndex], byteOffset);
-                    byteOffset += byteParts[partIndex].byteLength;
-                }
-                byteParts = null;
-                fileData = ext === 'csv' ? new TextDecoder('utf-8').decode(merged) : merged.buffer;
-            } else {
-                fileData = ext === 'csv' ? await fileData.text() : await fileData.arrayBuffer();
-            }
+            // Read into one buffer. Accumulating stream chunks and then merging
+            // them temporarily retained two full copies of large uploads.
+            var readBuffer = await fileData.arrayBuffer();
+            self.postMessage({ type: 'progress', pct: 14, label: 'File read' });
+            fileData = ext === 'csv' ? new TextDecoder('utf-8').decode(readBuffer) : readBuffer;
         } else {
             fileData = msg.fileData; // backward-compatible worker message
         }
@@ -7084,15 +7063,22 @@ async function ptLogFileUpload(meta) {
     try {
         if (typeof useFirestore === 'undefined' || !useFirestore || typeof db === 'undefined' || !db) return;
         const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+        const authUser = (typeof auth !== 'undefined' && auth && auth.currentUser) ? auth.currentUser : null;
+        const userEmail = String((authUser && authUser.email) || (u && u.email) || '').trim().toLowerCase();
+        // Firestore rules require an authenticated user's email to match token.email.
+        // Skip metadata logging when there is no authenticated email; local import remains valid.
+        if (!userEmail) return;
         await db.collection('fileUploads').add({
-            userEmail: u ? String(u.email || '').toLowerCase() : 'anonymous',
+            userEmail,
             userName: u ? [u.fname, u.lname].filter(Boolean).join(' ') : '',
             planId: (u && (u.subscription?.currentPlan || u.currentPlan || u.planId)) || null,
             fileName: meta.fileName || '', totalRows: meta.totalRows || 0,
             successRows: meta.successRows || 0, rejectedRows: meta.rejectedRows || 0,
             createdAt: new Date().toISOString(), tsn: Date.now()
         });
-    } catch (e) { /* never break imports for logging */ }
+    } catch (e) {
+        console.warn('Upload metadata could not be saved to Firestore; imported data remains local.', e);
+    }
 }
 
 /* Set while a worker-parsed file waits for column mapping. The worker holds the
@@ -7264,7 +7250,11 @@ async function handleFile(input) {
         }
     }
     } finally {
-        _ptImportInFlight = false;
+        // Mapping is a paused import, not a completed one. Keep the lock until
+        // the user applies the mapping and the import reaches a terminal state.
+        if (!document.getElementById('mapModal')?.classList.contains('show')) {
+            _ptImportInFlight = false;
+        }
     }
 
     input.value = '';
@@ -7273,9 +7263,22 @@ async function handleFile(input) {
 /* Phase 1 (worker): parse the workbook and report headers + row count. */
 function ptParseViaWorker(worker, fileData, ext, file) {
     return new Promise((resolve, reject) => {
-        let lastProgressUpdate = 0;
-        const cleanup = () => worker.removeEventListener('message', onMsg);
-        const onMsg = (msg) => {
+        let lastProgressUpdate = 0, watchdog = null, settled = false;
+        const cleanup = () => {
+            if (watchdog) clearTimeout(watchdog);
+            worker.removeEventListener('message', onMsg);
+            worker.removeEventListener('error', onError);
+            worker.removeEventListener('messageerror', onMessageError);
+        };
+        const finish = (fn, value) => { if (settled) return; settled = true; cleanup(); fn(value); };
+        const armWatchdog = () => {
+            if (watchdog) clearTimeout(watchdog);
+            watchdog = setTimeout(() => finish(reject, new Error('File parsing timed out or the worker stopped responding. Please retry the upload.')), 180000);
+        };
+        const onError = event => finish(reject, new Error(event?.message || 'The file parser worker crashed.'));
+        const onMessageError = () => finish(reject, new Error('The file parser returned an unreadable response.'));
+        const onMsg = msg => {
+            armWatchdog();
             const m = msg.data || {};
             if (m.type === 'progress') {
                 if (typeof ptSetStage === 'function') ptSetStage('processing');
@@ -7285,18 +7288,14 @@ function ptParseViaWorker(worker, fileData, ext, file) {
                     setLoadingProgress(mapped, 'Processing: ' + (m.label || 'parsing…'));
                     lastProgressUpdate = now;
                 }
-            } else if (m.type === 'headers') {
-                cleanup();
-                resolve(m);
-            } else if (m.type === 'error') {
-                cleanup();
-                reject(new Error(m.message || 'Unable to parse file.'));
-            }
+            } else if (m.type === 'headers') finish(resolve, m);
+            else if (m.type === 'error') finish(reject, new Error(m.message || 'Unable to parse file.'));
         };
         worker.addEventListener('message', onMsg);
-        // File is a lightweight structured-cloneable Blob reference; bytes are
-        // read inside the worker so the main thread never allocates a full copy.
-        worker.postMessage({ type: 'parse', file, ext });
+        worker.addEventListener('error', onError);
+        worker.addEventListener('messageerror', onMessageError);
+        armWatchdog();
+        try { worker.postMessage({ type: 'parse', file, ext }); } catch (err) { finish(reject, err); }
     });
 }
 
@@ -7305,14 +7304,25 @@ function ptParseViaWorker(worker, fileData, ext, file) {
 function ptCollectWorkerBatches(worker, file, fileId, mapping) {
     return new Promise((resolve, reject) => {
         const data = [];
-        let total = 0;
-        let lastProgressUpdate = 0;
-        const cleanup = () => worker.removeEventListener('message', onMsg);
-        const onMsg = (msg) => {
+        let total = 0, lastProgressUpdate = 0, watchdog = null, settled = false;
+        const cleanup = () => {
+            if (watchdog) clearTimeout(watchdog);
+            worker.removeEventListener('message', onMsg);
+            worker.removeEventListener('error', onError);
+            worker.removeEventListener('messageerror', onMessageError);
+        };
+        const finish = (fn, value) => { if (settled) return; settled = true; cleanup(); fn(value); };
+        const armWatchdog = () => {
+            if (watchdog) clearTimeout(watchdog);
+            watchdog = setTimeout(() => finish(reject, new Error('File validation timed out or the worker stopped responding. Please retry the upload.')), 180000);
+        };
+        const onError = event => finish(reject, new Error(event?.message || 'The file validation worker crashed.'));
+        const onMessageError = () => finish(reject, new Error('The file validation worker returned an unreadable response.'));
+        const onMsg = msg => {
+            armWatchdog();
             const m = msg.data || {};
-            if (m.type === 'processStart') {
-                total = m.totalRows || 0;
-            } else if (m.type === 'batch') {
+            if (m.type === 'processStart') total = m.totalRows || 0;
+            else if (m.type === 'batch') {
                 total = m.total || total;
                 const rows = m.rows || [];
                 for (let k = 0; k < rows.length; k++) data.push(rows[k]);
@@ -7323,17 +7333,16 @@ function ptCollectWorkerBatches(worker, file, fileId, mapping) {
                     lastProgressUpdate = now;
                 }
             } else if (m.type === 'doneRows') {
-                cleanup();
-                resolve({ data, total: m.totalRows || total, rejectedCount: m.rejectedRows || 0, rowErrors: m.errors || [] });
-            } else if (m.type === 'error') {
-                cleanup();
-                reject(new Error(m.message || 'Unable to process file.'));
-            }
+                finish(resolve, { data, total: m.totalRows || total, rejectedCount: m.rejectedRows || 0, rowErrors: m.errors || [] });
+            } else if (m.type === 'error') finish(reject, new Error(m.message || 'Unable to process file.'));
         };
         worker.addEventListener('message', onMsg);
+        worker.addEventListener('error', onError);
+        worker.addEventListener('messageerror', onMessageError);
         if (typeof ptSetStage === 'function') ptSetStage('validating');
         setLoadingProgress(57, 'Validating records…');
-        worker.postMessage({ type: 'process', mapping });
+        armWatchdog();
+        try { worker.postMessage({ type: 'process', mapping }); } catch (err) { finish(reject, err); }
     });
 }
 
@@ -7400,6 +7409,7 @@ function ptContinueAfterMapping(mapping) {
                 uploadedFiles.delete(job.fileId);
                 if (typeof ptSetStage === 'function') ptSetStage('failed');
                 showLoading(false);
+                _ptImportInFlight = false;
                 showToast(`Error reading "${pendingFileName}": ${err?.message || err}`, 'error');
             }
         );
@@ -7475,6 +7485,7 @@ function applyMapping() {
    refreshes filters + dashboard once, then reports Total / Successful /
    Rejected with error details. No UI or behavior change. ── */
 function ptFinishImport(data, total, rejectedCount, rowErrors) {
+    _ptImportInFlight = false;
     const ok = data.length > 0;
     if (!ok) {
         uploadedFiles.delete(currentFileId);
