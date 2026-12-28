@@ -3579,7 +3579,7 @@ body.pt-sidebar-collapsed .sidebar-footer .user-card button{display:none!importa
             <div class="logo-sub">Sales Intelligence</div>
         </div>
     </div>
-    <nav class="nav">
+    <nav class="nav" id="ptSidebarNav">
         <div class="nav-label">Main</div>
         <div class="nav-item active" data-page="dashboard"><i class="fas fa-home"></i><span>Dashboard</span></div>
         <div class="nav-item" data-page="sales"><i class="fas fa-receipt"></i><span>Sales</span><span class="nav-badge" id="salesBadge">6</span></div>
@@ -20794,4 +20794,63 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
 }
 
 </style>
+
+<style id="pt-sidebar-accordion-safe-style">
+#ptSidebarNav .nav-label.pt-section-toggle{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+#ptSidebarNav .nav-label.pt-section-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
+#ptSidebarNav .nav-label.pt-section-toggle::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .16s ease;margin-right:3px;opacity:.75}
+#ptSidebarNav .nav-label.pt-section-toggle[aria-expanded="false"]::after{transform:rotate(-45deg)}
+#ptSidebarNav .nav-item.pt-section-hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){#ptSidebarNav .nav-label.pt-section-toggle::after{transition:none}}
+</style>
+<script id="pt-sidebar-accordion-safe-controls">
+(function(){
+  'use strict';
+  function init(){
+    var nav=document.getElementById('ptSidebarNav');
+    if(!nav || nav.getAttribute('data-pt-accordion-ready')==='1') return;
+    nav.setAttribute('data-pt-accordion-ready','1');
+
+    var allowed={main:true,data:true,planning:true,intelligence:true,account:true};
+    function itemsAfter(heading){
+      var items=[];
+      var node=heading.nextElementSibling;
+      while(node && !node.classList.contains('nav-label')){
+        if(node.classList.contains('nav-item')) items.push(node);
+        node=node.nextElementSibling;
+      }
+      return items;
+    }
+    Array.prototype.forEach.call(nav.querySelectorAll(':scope > .nav-label'),function(heading){
+      var key=(heading.textContent||'').trim().toLowerCase();
+      if(!allowed[key]) return;
+      heading.classList.add('pt-section-toggle');
+      heading.setAttribute('role','button');
+      heading.setAttribute('tabindex','0');
+      heading.setAttribute('aria-expanded','true');
+
+      function toggle(){
+        var collapse=heading.getAttribute('aria-expanded')==='true';
+        heading.setAttribute('aria-expanded',collapse?'false':'true');
+        itemsAfter(heading).forEach(function(item){
+          item.classList.toggle('pt-section-hidden',collapse);
+        });
+      }
+      heading.addEventListener('click',toggle);
+      heading.addEventListener('keydown',function(event){
+        if(event.key==='Enter' || event.key===' '){
+          event.preventDefault();
+          toggle();
+        }
+      });
+    });
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',init,{once:true});
+  }else{
+    init();
+  }
+})();
+</script>
+
 </body></html>
