@@ -20998,8 +20998,6 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
 .dsel{display:inline-flex;gap:3px;padding:3px;border-radius:99px;border:1px solid #2a5da8;background:#061B49}
 .dsel button{border:0;border-radius:99px;padding:6px 12px;background:none;color:#B9D0F0;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
 .dsel button[aria-pressed=true]{background:#0878E8;color:#fff}
-.dsel-float{position:fixed;top:10px;right:10px;z-index:100000}
-body:has(.main:not(.hidden)) .dsel-float{display:none}
 html[data-d2]:not(#_):not(#__){
  & body{background:var(--pbi-bg)}
  & .sidebar:not(.hidden){position:fixed!important;inset:0 0 auto 0!important;width:100%!important;height:64px!important;min-height:0!important;flex-direction:row!important;align-items:center!important;gap:6px!important;padding:0 14px!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:120!important;border:0!important;border-bottom:2px solid var(--accent)!important;box-shadow:0 8px 24px #0005!important}
@@ -21080,7 +21078,6 @@ html[data-d2]:not(#_):not(#__){
     return el;
   }
   var bar = document.querySelector('.topbar'); if (bar) bar.prepend(selector(''));
-  document.body.appendChild(selector('dsel-float'));
   apply(mode);
 })();
 </script>
