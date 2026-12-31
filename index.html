@@ -8774,7 +8774,7 @@ const goldValueLabels = {
             if (meta.hidden || (meta.type !== 'bar' && meta.type !== 'line')) return;
             ctx.save();
             ctx.font = '600 10px DM Sans, sans-serif';
-            ctx.fillStyle = document.documentElement.hasAttribute('data-pbi') ? '#FFFFFF' : (document.documentElement.getAttribute('data-theme') === 'light-clean' ? '#344054' : '#f7dfa0');
+            ctx.fillStyle = document.documentElement.hasAttribute('data-pbi') ? '#FFFFFF' : ((document.querySelector('.main') || document.body).getAttribute('data-theme') === 'light-clean' ? '#1D2939' : '#f7dfa0');
             ctx.textAlign = 'center';
             ctx.shadowColor = 'rgba(0,0,0,0.6)';
             ctx.shadowBlur = 3;
@@ -21249,4 +21249,45 @@ html[data-d2]:not(#_):not(#__) #page-admin-users.active>.pt-admin-stats select{w
 html[data-d2]:not(#_):not(#__) #page-admin-users.active>.pt-admin-stats div{grid-template-columns:1fr;flex-wrap:wrap}
 }
 </style>
+<style>
+html:not(#_):not(#__) .main[data-theme="light-clean"] [data-g="up"]{color:#067647!important;-webkit-text-fill-color:#067647!important}
+html:not(#_):not(#__) .main[data-theme="light-clean"] [data-g="down"]{color:#C01048!important;-webkit-text-fill-color:#C01048!important}
+html:not(#_):not(#__) .main[data-theme="gradient-card"] [data-g="up"]{color:#20C878!important;-webkit-text-fill-color:#20C878!important}
+html:not(#_):not(#__) .main[data-theme="gradient-card"] [data-g="down"]{color:#FF5265!important;-webkit-text-fill-color:#FF5265!important}
+html:not(#_):not(#__) .main[data-theme="light-clean"] [data-lc]{color:#1D2939!important;-webkit-text-fill-color:#1D2939!important;text-shadow:none!important}
+html:not(#_):not(#__) .main .topbar .dsel button{background:transparent!important;color:#B9D0F0!important;border:0!important}
+html:not(#_):not(#__) .main .topbar .dsel button[aria-pressed="true"]{background:#0878E8!important;color:#fff!important}
+</style>
+<script>
+/* Light Clean readability: darken any pale text that sits on a light background. */
+(function () {
+    var main = document.querySelector('.main'), timer = 0;
+    if (!main) return;
+    function rgb(s) { var m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; var p = m[1].split(/[ ,\/]+/).map(Number); return { l: (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]), a: p.length > 3 ? p[3] : 1 }; }
+    function lightBehind(el) {
+        for (; el; el = el.parentElement) {
+            var s = getComputedStyle(el), c = s.backgroundImage !== 'none' ? rgb(s.backgroundImage) : null;
+            c = c && c.a > 0.5 ? c : rgb(s.backgroundColor);
+            if (c && c.a > 0.5) return c.l > 180;
+        }
+        return true;
+    }
+    function scan() {
+        timer = 0;
+        if (main.getAttribute('data-theme') !== 'light-clean') return;
+        main.querySelectorAll('h1,h2,h3,h4,h5,div,span,strong,b,p,small,td,th,label,a,button,li').forEach(function (el) {
+            if (el.hasAttribute('data-lc') || el.hasAttribute('data-g') || el.closest('.dsel')) return;
+            if (!Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })) return;
+            var s = getComputedStyle(el), fill = rgb(s.webkitTextFillColor), c = rgb(s.color);
+            if (fill && fill.a < 0.5) c = { l: 255 }; /* gradient or transparent text */
+            if (c && c.l > 165 && lightBehind(el)) el.setAttribute('data-lc', '');
+        });
+    }
+    function queue() { if (!timer) timer = setTimeout(scan, 450); }
+    new MutationObserver(queue).observe(main, { childList: true, subtree: true });
+    new MutationObserver(function () { main.querySelectorAll('[data-lc]').forEach(function (e) { e.removeAttribute('data-lc'); }); queue(); })
+        .observe(main, { attributes: true, attributeFilter: ['data-theme'] });
+    queue();
+})();
+</script>
 </body></html>
