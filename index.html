@@ -21308,4 +21308,44 @@ html:not(#_):not(#__) .mkt-final-cta h2,html:not(#_):not(#__) .mkt-final-cta p,h
 html:not(#_):not(#__) .mkt-hero-preview{animation-delay:.2s}
 }
 </style>
+<style id="kpi-charts">
+html:not(#_):not(#__):not(#___) .main .stat-card,html:not(#_):not(#__):not(#___) .main .bi-kpi-card,html:not(#_):not(#__):not(#___) .main .pt3-kpi,html:not(#_):not(#__):not(#___) .main .rr-summary-card,html:not(#_):not(#__):not(#___) .main .projection-kpi,html:not(#_):not(#__):not(#___) .main .ex-kpis>*{--k:#00D5F5;position:relative;display:flow-root;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 18%,var(--surface)),var(--surface))!important;border:1px solid color-mix(in srgb,var(--k) 45%,transparent)!important;border-top:3px solid var(--k)!important;border-left-width:1px!important;border-radius:16px!important;padding:16px 16px 56px!important}
+html:not(#_):not(#__):not(#___) .main .stat-card:nth-child(4n+2),html:not(#_):not(#__):not(#___) .main .bi-kpi-card:nth-child(4n+2),html:not(#_):not(#__):not(#___) .main .pt3-kpi:nth-child(4n+2),html:not(#_):not(#__):not(#___) .main .rr-summary-card:nth-child(4n+2),html:not(#_):not(#__):not(#___) .main .projection-kpi:nth-child(4n+2),html:not(#_):not(#__):not(#___) .main .ex-kpis>:nth-child(4n+2){--k:#A78BFA}
+html:not(#_):not(#__):not(#___) .main .stat-card:nth-child(4n+3),html:not(#_):not(#__):not(#___) .main .bi-kpi-card:nth-child(4n+3),html:not(#_):not(#__):not(#___) .main .pt3-kpi:nth-child(4n+3),html:not(#_):not(#__):not(#___) .main .rr-summary-card:nth-child(4n+3),html:not(#_):not(#__):not(#___) .main .projection-kpi:nth-child(4n+3),html:not(#_):not(#__):not(#___) .main .ex-kpis>:nth-child(4n+3){--k:#20C878}
+html:not(#_):not(#__):not(#___) .main .stat-card:nth-child(4n+0),html:not(#_):not(#__):not(#___) .main .bi-kpi-card:nth-child(4n+0),html:not(#_):not(#__):not(#___) .main .pt3-kpi:nth-child(4n+0),html:not(#_):not(#__):not(#___) .main .rr-summary-card:nth-child(4n+0),html:not(#_):not(#__):not(#___) .main .projection-kpi:nth-child(4n+0),html:not(#_):not(#__):not(#___) .main .ex-kpis>:nth-child(4n+0){--k:#FFC247}
+html:not(#_):not(#__):not(#___) .main .stat-card::after,html:not(#_):not(#__):not(#___) .main .bi-kpi-card::after,html:not(#_):not(#__):not(#___) .main .pt3-kpi::after,html:not(#_):not(#__):not(#___) .main .rr-summary-card::after,html:not(#_):not(#__):not(#___) .main .projection-kpi::after,html:not(#_):not(#__):not(#___) .main .ex-kpis>*::after{content:""!important;display:block!important;position:absolute!important;inset:auto 12px 10px 12px!important;width:auto!important;height:34px!important;transform:none!important;filter:none!important;opacity:.85!important;background:var(--k)!important;clip-path:polygon(0 100%,0 70%,14% 58%,28% 68%,42% 40%,57% 52%,71% 24%,85% 34%,100% 4%,100% 100%)}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .stats-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-column:1/-1!important;gap:16px!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-column:1/-1!important;gap:16px!important;align-items:stretch!important;margin-bottom:16px!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid>.card{grid-column:auto!important;margin:0!important;min-width:0;display:flex;flex-direction:column;border-top:3px solid #00D5F5!important;border-radius:18px!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid>.card:nth-child(4n+2){border-top-color:#A78BFA!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid>.card:nth-child(4n+3){border-top-color:#20C878!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid>.card:nth-child(4n){border-top-color:#FFC247!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid>.card:last-child:nth-child(odd){grid-column:1/-1!important}
+html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid .chart-wrap{height:320px!important;position:relative;margin-top:auto}
+@media (max-width:600px){html:not(#_):not(#__):not(#___) .main #page-dashboard .stats-grid{grid-template-columns:1fr!important}
+}
+@media (max-width:900px){html:not(#_):not(#__):not(#___) .main #page-dashboard .charts-grid{grid-template-columns:1fr!important}
+}
+</style>
+<script>
+/* Same look for every chart: smooth filled lines and rounded bars. Data is untouched. */
+if (window.Chart && Chart.register) Chart.register({ id: 'uniformLook', beforeUpdate: function (chart) {
+    if (!chart.canvas.closest('.main')) return;
+    var lines = chart.data.datasets.filter(function (d) { return (d.type || chart.config.type) === 'line'; });
+    chart.data.datasets.forEach(function (d) {
+        var type = d.type || chart.config.type;
+        if (type === 'line') { d.tension = 0.4; if (lines.length === 1) d.fill = true; }
+        if (type === 'bar') d.borderRadius = 8;
+        if (document.documentElement.hasAttribute('data-pbi')) return;
+        /* Same colours as the KPI cards. Pharma Blue keeps its own palette. */
+        var p = ['#00C2E0', '#8B6CF0', '#20C878', '#F5B13D', '#FF5265', '#4DA8FF', '#F472B6', '#84CC16', '#FF8A3D', '#2DD4BF'];
+        var i = chart.data.datasets.indexOf(d);
+        var each = (chart.data.labels || d.data).map(function (_, j) { return p[j % p.length]; });
+        if (type === 'pie' || type === 'doughnut' || type === 'polarArea') d.backgroundColor = each;
+        else if (type === 'bar') { d.backgroundColor = chart.data.datasets.length === 1 ? each : p[i % p.length]; d.borderColor = d.backgroundColor; }
+        else if (type === 'line') { d.borderColor = p[i % p.length]; d.backgroundColor = p[i % p.length] + '30'; d.pointBackgroundColor = p[i % p.length]; d.pointBorderColor = p[i % p.length]; }
+    });
+} });
+Object.values((window.Chart && Chart.instances) || {}).forEach(function (c) { c.update('none'); });
+</script>
 </body></html>
