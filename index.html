@@ -6,8 +6,18 @@
        Presentation only; does not touch data, calculations or workflows. */
     (function () {
         try {
-            var VALID = ['modern-dark', 'light-clean', 'gradient-card', 'minimal-professional'];
+            /* Isolated, read-only settings for Pharma Blue Intelligence only. */
+            var c = Object.freeze({ bg:'#061B49', sidebar:'#08275E', card:'#103875', primary:'#0878E8', cyan:'#00D5F5',
+                success:'#20C878', warning:'#FFC247', danger:'#FF5265', text:'#FFFFFF', muted:'#B9D0F0', border:'rgba(0, 213, 245, 0.18)' });
+            window.themeConfig = window.themeConfig || {};
+            window.themeConfig.pharmaBlueIntelligence = Object.freeze({ colors: c,
+                chart: Object.freeze({ grid:'rgba(8,120,232,0.24)', tooltip:'#041236',
+                    palette: Object.freeze([c.cyan, c.primary, '#4DA8FF', c.success, c.warning, '#7C8CFF', c.danger, '#7DEBFA']) }) });
+            Object.keys(c).forEach(function (k) { document.documentElement.style.setProperty('--pbi-' + k, c[k]); });
+            var VALID = ['modern-dark', 'light-clean', 'gradient-card', 'pharma-blue-intelligence'];
             var saved = localStorage.getItem('pt_report_theme');
+            if (saved === 'minimal-professional') { saved = 'pharma-blue-intelligence'; localStorage.setItem('pt_report_theme', saved); }
+            if (saved === 'pharma-blue-intelligence') document.documentElement.setAttribute('data-pbi', '');
             var theme = VALID.indexOf(saved) > -1 ? saved : 'modern-dark';
             window.__ptInitialTheme = theme;
         } catch (e) {
@@ -2163,6 +2173,58 @@ img,canvas,svg{max-width:100%}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
+<style id="theme-pharma-blue-intelligence">
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme]{--bg:var(--pbi-bg);--surface:var(--pbi-card);--surface2:var(--pbi-sidebar);--border:var(--pbi-border);
+--accent:var(--pbi-cyan);--accent2:var(--pbi-success);--accent3:var(--pbi-danger);--accent4:var(--pbi-warning);--accent5:var(--pbi-primary);
+--text:var(--pbi-text);--muted:var(--pbi-muted);
+--rt-body-bg:var(--pbi-bg);--rt-sidebar-bg:var(--pbi-sidebar);--rt-topbar-bg:var(--pbi-sidebar);--rt-card-bg:var(--pbi-card);
+--rt-card-radius:14px;--rt-card-shadow:0 8px 22px rgba(1,8,30,.35);--rt-card-shadow-hover:0 0 0 1px var(--pbi-cyan),0 12px 28px rgba(1,8,30,.45);
+--rt-header-bg:#0B2D68;--rt-btn-radius:9px;--rt-btn-primary-bg:var(--pbi-primary);--rt-btn-primary-color:#fff;--rt-btn-primary-shadow:0 6px 18px rgba(8,120,232,.35);
+--rt-input-bg:#0A2A62;--rt-modal-bg:var(--pbi-card);--rt-row-hover:rgba(0,213,245,.09);--rt-progress-bg:rgba(185,208,240,.14);
+--rt-progress-fill:linear-gradient(90deg,var(--pbi-primary),var(--pbi-cyan));--rt-focus-ring:rgba(0,213,245,.35);
+--gl-bg:var(--pbi-bg);--gl-bg2:var(--pbi-sidebar);--gl-panel:var(--pbi-card);--gl-panel2:var(--pbi-card);--gl-text:var(--pbi-text);--gl-muted:var(--pbi-muted);
+--gl-gold:var(--pbi-cyan);--gl-gold-bright:var(--pbi-cyan);--gl-gold-deep:var(--pbi-primary);--gl-blue:#6DB8FF;--gl-border:var(--pbi-border);--gl-border-soft:rgba(0,213,245,.1);
+color-scheme:dark;}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme],:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] *{--bi-bg:var(--pbi-bg);--bi-bg2:var(--pbi-sidebar);--bi-panel:var(--pbi-card);--bi-panel-solid:var(--pbi-card);--bi-border:var(--pbi-border);--bi-text:var(--pbi-text);--bi-muted:var(--pbi-muted);--bi-accent:var(--pbi-cyan);--bi-accent2:var(--pbi-primary);--bi-green:var(--pbi-success);--bi-red:var(--pbi-danger);--ex-panel:var(--pbi-card);--ex-ink:var(--pbi-text);--ex-muted:var(--pbi-muted);--ex-line:var(--pbi-border);--ex-accent:var(--pbi-cyan);--ex-green:var(--pbi-success);--ex-red:var(--pbi-danger);--ex-orange:var(--pbi-warning);}
+.main[data-theme="pharma-blue-intelligence"][data-theme][data-theme]{background:var(--pbi-bg)!important;color:var(--pbi-text)}
+.sidebar[data-theme="pharma-blue-intelligence"][data-theme][data-theme]{background:var(--pbi-sidebar)!important;border-right:1px solid var(--pbi-border)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .topbar{background:var(--pbi-sidebar)!important;border-bottom:1px solid var(--pbi-border)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .nav-item{color:var(--pbi-muted)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .nav-item:hover{background:rgba(0,213,245,.1)!important;color:#fff!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .nav-item.active{background:linear-gradient(90deg,var(--pbi-primary),rgba(8,120,232,.35))!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--pbi-cyan)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .bi-card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .bi-kpi-card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .bi-ring-card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .pt3-card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .ex-panel,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .kpi-strip .card,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .period-value-panel{background:var(--pbi-card)!important;border:1px solid var(--pbi-border)!important;color:var(--pbi-text)}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-card:hover{border-color:var(--pbi-cyan)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .nav-label{color:var(--pbi-muted)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stats-grid .stat-card::after{filter:hue-rotate(145deg) saturate(2.5) brightness(1.15)}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-card::before{background:var(--pbi-cyan)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] h1,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] h2,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] h3,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] h4,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-value,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .bi-kpi-value,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .card-title,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] table td{color:var(--pbi-text)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-label,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .card-sub,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .page-heading p,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] label{color:var(--pbi-muted)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-change.up{color:var(--pbi-success)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .stat-change.down{color:var(--pbi-danger)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] table th,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] thead th{background:#0B2D68!important;color:var(--pbi-cyan)!important;border-bottom:1px solid var(--pbi-border)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] table td{border-bottom:1px solid var(--pbi-border)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] tbody tr:hover td{background:rgba(0,213,245,.09)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] input:not([type=checkbox]):not([type=radio]),:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] select,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] textarea{background-color:#0A2A62!important;color:#fff!important;border:1px solid var(--pbi-border)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] input::placeholder,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] textarea::placeholder{color:var(--pbi-muted)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] option{background:var(--pbi-sidebar);color:#fff}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] input[type=checkbox],:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] input[type=radio]{accent-color:var(--pbi-primary)}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .btn-primary{background:var(--pbi-primary)!important;color:#fff!important;border-color:var(--pbi-primary)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .btn-ghost{background:transparent!important;color:var(--pbi-text)!important;border:1px solid var(--pbi-border)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .btn:hover,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .btn-ghost:hover{border-color:var(--pbi-cyan)!important;filter:brightness(1.08)}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] button:focus-visible,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] a:focus-visible,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] input:focus-visible,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] select:focus-visible,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] textarea:focus-visible,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .nav-item:focus-visible{outline:2px solid var(--pbi-cyan)!important;outline-offset:2px}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .progress-bar{background:rgba(185,208,240,.14)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .progress-fill{background:var(--rt-progress-fill)!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .ppp-skeleton{background:#17448A!important}
+:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] .rt-switcher-menu,:is(.main,.sidebar)[data-theme="pharma-blue-intelligence"][data-theme][data-theme][data-theme][data-theme][data-theme][data-theme] #rtSwitcherMenu{background:var(--pbi-card)!important;border-color:var(--pbi-border)!important}
+html[data-pbi] body{background:var(--pbi-bg)!important}
+html[data-pbi] :is(.modal,.pt-feedback-dialog,.pt-ens-bell-panel,.pt-ens-gsearch-box,.toast){background:var(--pbi-card)!important;color:var(--pbi-text)!important;border:1px solid var(--pbi-border)!important}
+html[data-pbi] :is(.modal,.pt-feedback-dialog) :is(h1,h2,h3,h4,label,td){color:var(--pbi-text)!important}
+html[data-pbi] .modal :is(input,select,textarea){background-color:#0A2A62!important;color:#fff!important;border-color:var(--pbi-border)!important}
+html[data-pbi] .modal th{background:#0B2D68!important;color:var(--pbi-cyan)!important}
+html[data-pbi] .toast{border-left:3px solid var(--pbi-cyan)!important}
+html[data-pbi] *{scrollbar-color:#0878E8 #061B49}
+.rt-swatch-pbi{background:linear-gradient(135deg,#061B49,#0878E8)}.rt-swatch-pbi::after{background:#00D5F5}
+</style>
 </head>
 <body>
 
@@ -3695,9 +3757,9 @@ body.pt-sidebar-collapsed .sidebar-footer .user-card button{display:none!importa
                         <span class="rt-option-text"><strong>Gradient Card</strong><small>Rich purple gradients</small></span>
                         <i class="fas fa-check rt-option-check"></i>
                     </button>
-                    <button type="button" class="rt-option" data-rt-theme="minimal-professional" onclick="setReportTheme('minimal-professional')">
-                        <span class="rt-swatch rt-swatch-minimal-professional" aria-hidden="true"></span>
-                        <span class="rt-option-text"><strong>Minimal Professional</strong><small>Flat, monochrome, quiet</small></span>
+                    <button type="button" class="rt-option" data-rt-theme="pharma-blue-intelligence" onclick="setReportTheme('pharma-blue-intelligence')">
+                        <span class="rt-swatch rt-swatch-pbi" aria-hidden="true"></span>
+                        <span class="rt-option-text"><strong>Pharma Blue Intelligence</strong><small>Navy, royal blue and cyan</small></span>
                         <i class="fas fa-check rt-option-check"></i>
                     </button>
                 </div>
@@ -8712,7 +8774,7 @@ const goldValueLabels = {
             if (meta.hidden || (meta.type !== 'bar' && meta.type !== 'line')) return;
             ctx.save();
             ctx.font = '600 10px DM Sans, sans-serif';
-            ctx.fillStyle = document.documentElement.getAttribute('data-theme') === 'light-clean' ? '#344054' : '#f7dfa0';
+            ctx.fillStyle = document.documentElement.hasAttribute('data-pbi') ? '#FFFFFF' : (document.documentElement.getAttribute('data-theme') === 'light-clean' ? '#344054' : '#f7dfa0');
             ctx.textAlign = 'center';
             ctx.shadowColor = 'rgba(0,0,0,0.6)';
             ctx.shadowBlur = 3;
@@ -14520,20 +14582,73 @@ window.__ptScheduleDataLoad(5000);
    Presentation only: does not read/write any report data. */
 (function () {
     var STORAGE_KEY = 'pt_report_theme';
-    var VALID = ['modern-dark', 'light-clean', 'gradient-card', 'minimal-professional'];
+    var VALID = ['modern-dark', 'light-clean', 'gradient-card', 'pharma-blue-intelligence'];
     var LABELS = {
         'modern-dark': 'Modern Dark',
         'light-clean': 'Light Clean',
         'gradient-card': 'Gradient Card',
-        'minimal-professional': 'Minimal Professional'
+        'pharma-blue-intelligence': 'Pharma Blue Intelligence'
     };
 
-    function applyReportTheme(theme, persist) {
+    
+/* Pharma Blue chart skin: active only for this theme; original chart styling is saved and restored. */
+var pbiSaved = [];
+function pbiSet(o, k, v) {
+    if (!pbiSaved.some(function (r) { return r.o === o && r.k === k; }))
+        pbiSaved.push({ o: o, k: k, had: Object.prototype.hasOwnProperty.call(o, k), v: o[k] });
+    o[k] = v;
+}
+function pbiRestore() {
+    pbiSaved.forEach(function (r) { if (r.had) r.o[r.k] = r.v; else delete r.o[r.k]; });
+    pbiSaved = [];
+}
+function pbiObj(o, k) { if (!o[k]) pbiSet(o, k, {}); return o[k]; }
+if (window.Chart && Chart.register) Chart.register({
+    id: 'pharmaBlueSkin',
+    beforeUpdate: function (chart) {
+        if (!document.documentElement.hasAttribute('data-pbi') || !chart.canvas.closest('.main')) return;
+        var cfg = window.themeConfig.pharmaBlueIntelligence, c = cfg.colors, p = cfg.chart.palette;
+        var o = chart.config.options;
+        var plugins = pbiObj(o, 'plugins');
+        if (chart.options.plugins.legend) pbiSet(pbiObj(pbiObj(plugins, 'legend'), 'labels'), 'color', c.muted);
+        var tip = pbiObj(plugins, 'tooltip');
+        [['backgroundColor', cfg.chart.tooltip], ['titleColor', c.cyan], ['bodyColor', c.text], ['borderColor', c.cyan], ['borderWidth', 1]]
+            .forEach(function (x) { pbiSet(tip, x[0], x[1]); });
+        Object.keys(o.scales || {}).forEach(function (id) {
+            var sc = o.scales[id];
+            pbiSet(pbiObj(sc, 'ticks'), 'color', c.muted);
+            pbiSet(pbiObj(sc, 'grid'), 'color', cfg.chart.grid);
+            if (sc.title) pbiSet(sc.title, 'color', c.muted);
+            if (sc.pointLabels) pbiSet(sc.pointLabels, 'color', c.muted);
+        });
+        chart.data.datasets.forEach(function (d, i) {
+            var type = d.type || chart.config.type, col = p[i % p.length];
+            if (['pie', 'doughnut', 'polarArea'].indexOf(type) > -1) {
+                pbiSet(d, 'backgroundColor', (chart.data.labels || d.data).map(function (_, j) { return p[j % p.length]; }));
+                pbiSet(d, 'borderColor', c.card);
+            } else {
+                var fill = type === 'line' || type === 'radar' ? col + '26' : col;
+                if (type === 'bar' && chart.data.datasets.length === 1) {
+                    var many = ['#00D5F5','#FFC247','#20C878','#FF5265','#A78BFA','#FF8A3D','#F472B6','#4DA8FF','#A3E635','#2DD4BF','#E879F9','#FDE047'];
+                    fill = col = (chart.data.labels || d.data).map(function (_, j) { return many[j] || 'hsl(' + Math.round(j * 137.5 % 360) + ',80%,62%)'; });
+                }
+                pbiSet(d, 'borderColor', col);
+                pbiSet(d, 'backgroundColor', fill);
+                if (type === 'line' || type === 'radar') { pbiSet(d, 'pointBackgroundColor', col); pbiSet(d, 'pointBorderColor', c.card); }
+            }
+        });
+    }
+});
+
+function applyReportTheme(theme, persist) {
         if (VALID.indexOf(theme) === -1) theme = 'modern-dark';
         var appMain = document.querySelector('.main');
         var appSidebar = document.querySelector('.sidebar');
         if (appMain) appMain.setAttribute('data-theme', theme);
         if (appSidebar) appSidebar.setAttribute('data-theme', theme);
+var wasPbi = pbiSaved.length > 0;
+document.documentElement.toggleAttribute('data-pbi', theme === 'pharma-blue-intelligence');
+if (theme !== 'pharma-blue-intelligence') pbiRestore();
         document.querySelectorAll('.main [data-theme-inherit]').forEach(function(el){el.setAttribute('data-theme',theme);});
         // Refresh chart contrast when switching themes, without animation.
         if (window.Chart && Chart.defaults) {
@@ -14544,8 +14659,11 @@ window.__ptScheduleDataLoad(5000);
                 'minimal-professional': { text: '#475467', grid: 'rgba(71,84,103,0.13)', palette: ['#315B78','#27847A','#D19A45','#6D78A8','#B86C62','#5D8FAD','#82936B','#9276A8','#64748B','#C17C4A'], tooltip: '#ffffff' }
             };
             var palette = chartTheme[theme];
+if (wasPbi && !palette) Object.values(Chart.instances || {}).forEach(function (ch) { ch.update('none'); });
             Chart.defaults.color = theme === 'light-clean' ? '#475467' : (theme === 'gradient-card' ? '#d9cef4' : (theme === 'minimal-professional' ? '#515862' : '#c4c8d4'));
+if (theme === 'pharma-blue-intelligence') Chart.defaults.color = window.themeConfig.pharmaBlueIntelligence.colors.muted;
             Chart.defaults.borderColor = theme === 'light-clean' ? 'rgba(71,84,103,0.14)' : (theme === 'gradient-card' ? 'rgba(196,166,255,0.16)' : (theme === 'minimal-professional' ? 'rgba(81,88,98,0.14)' : 'rgba(212,175,90,0.15)'));
+if (theme === 'pharma-blue-intelligence') Chart.defaults.borderColor = window.themeConfig.pharmaBlueIntelligence.chart.grid;
             try {
                 Object.values(Chart.instances || {}).forEach(function (chart) {
                     if (!chart || !chart.options) return;
@@ -14748,6 +14866,8 @@ window.__ptScheduleDataLoad(5000);
         const canvas = document.getElementById(id);
         if (!canvas || typeof Chart === 'undefined') return;
         if (charts[id]) { try { charts[id].destroy(); } catch (e) {} }
+        var o = config.options;
+        if (o && o.indexAxis === 'y' && o.scales) o.scales = { x: o.scales.y, y: o.scales.x };
         charts[id] = new Chart(canvas, config);
     }
 
@@ -20873,4 +20993,131 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
 })();
 </script>
 
+<style id="design2">
+@media screen {
+.dsel{display:inline-flex;gap:3px;padding:3px;border-radius:99px;border:1px solid #2a5da8;background:#061B49}
+.dsel button{border:0;border-radius:99px;padding:6px 12px;background:none;color:#B9D0F0;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+.dsel button[aria-pressed=true]{background:#0878E8;color:#fff}
+.dsel-float{position:fixed;top:10px;right:10px;z-index:100000}
+body:has(.main:not(.hidden)) .dsel-float{display:none}
+html[data-d2]:not(#_):not(#__){
+ & body{background:var(--pbi-bg)}
+ & .sidebar:not(.hidden){position:fixed!important;inset:0 0 auto 0!important;width:100%!important;height:64px!important;min-height:0!important;flex-direction:row!important;align-items:center!important;gap:6px!important;padding:0 14px!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:120!important;border:0!important;border-bottom:2px solid var(--accent)!important;box-shadow:0 8px 24px #0005!important}
+ & .sidebar .logo{flex:none!important;border:0!important;padding:0 12px 0 0!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important}
+ & .sidebar .logo-sub,& .sidebar .nav-label{display:none!important}
+ & .sidebar :has(> .nav-item){display:flex!important;flex-direction:row!important;flex:none!important;gap:4px!important;margin:0!important;padding:0!important;max-height:none!important;overflow:visible!important}
+ & .sidebar .nav-item:not([style*="none"]){display:flex!important;flex:none!important;white-space:nowrap!important;width:auto!important;margin:0!important;padding:8px 14px!important;border-radius:99px!important;box-shadow:none!important}
+ & .sidebar .nav-item.active{background:var(--accent)!important;color:#04163a!important}
+ & .sidebar .sidebar-footer{flex:none!important;margin-left:auto!important;border:0!important;padding:0!important}
+ & .main:not(.hidden){margin:0!important;padding-top:64px!important;width:100%!important}
+ & .topbar{position:static;margin:16px clamp(10px,2vw,28px) 0;border-radius:22px;border:1px solid var(--border);padding:18px 22px;flex-wrap:wrap;gap:12px}
+ & .page-heading{flex:1 0 100%} & .page-heading h2{font-size:26px;letter-spacing:-.02em}
+ & [id^="page-"]{max-width:1680px;margin-inline:auto;width:100%}
+ & .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+ & .stats-grid .stat-card{display:grid;grid-template-columns:48px 1fr;column-gap:14px;align-content:center;padding:16px;border-radius:18px;border-left:4px solid var(--accent)}
+ & .stats-grid .stat-card>*{grid-column:2;margin:0} & .stats-grid .stat-card>.stat-icon-wrap{grid-column:1;grid-row:1/span 3;width:48px;height:48px;border-radius:50%;align-self:center}
+ & .stats-grid .stat-card::after{opacity:.35}
+ & :is(.card,.bi-card,.pt3-card,.ex-panel){border-radius:22px;padding:22px;box-shadow:0 14px 34px #0004}
+ & .card-header{border:0;padding-inline:0}
+ & table{border-collapse:separate;border-spacing:0}
+ & thead th{padding:13px 14px;text-transform:none;letter-spacing:0;font-size:12.5px}
+ & thead th:first-child{border-radius:12px 0 0 12px} & thead th:last-child{border-radius:0 12px 12px 0}
+ & tbody td{padding:13px 14px} & tbody tr:nth-child(even) td{background:#7fb0ff0d}
+ & :is(.btn,.filter-select){border-radius:99px;min-height:38px}
+ & :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){border-radius:12px;min-height:40px}
+ & :is(button,a,.nav-item,.stat-card){transition:background-color .2s,border-color .2s,transform .2s}
+ & .stats-grid .stat-card:hover{transform:translateY(-2px)}
+ & .modal-overlay{justify-content:flex-end;align-items:stretch;padding:0}
+ & .modal-overlay .modal{margin:0;height:100%;max-height:100%;overflow:auto;border-radius:24px 0 0 24px}
+ & .toast{top:76px;bottom:auto;border-radius:14px}
+ & .auth-overlay{background:radial-gradient(circle at 20% 0,#0b3a86,#061B49 60%)}
+ & :is(.auth-box,.auth-right){background:#103875;color:#fff;border-radius:24px}
+ & .auth-input{background:#0A2A62;color:#fff;border-color:#2a5da8} & .auth-btn{background:#0878E8;color:#fff;border-radius:99px}
+ @media (max-width:800px){
+  & .sidebar:not(.hidden){inset:auto 0 0 0!important;border-bottom:0!important;border-top:2px solid var(--accent)!important;padding-bottom:env(safe-area-inset-bottom)!important}
+  & .sidebar .logo{display:none!important}
+  & .main:not(.hidden){padding:0 0 76px!important}
+  & .topbar{margin:8px;padding:12px;border-radius:16px}
+  & .stats-grid{grid-template-columns:1fr}
+  & .modal-overlay{align-items:flex-end} & .modal-overlay .modal{width:100%;max-width:100%;height:auto;max-height:90%;border-radius:24px 24px 0 0}
+  & .toast{top:12px}
+ }
+ @media (min-width:801px){
+  & .sidebar:not(.hidden){height:112px!important;flex-wrap:wrap!important;align-content:center;overflow:hidden!important;row-gap:6px}
+  & .sidebar .nav{order:3;flex:0 0 100%!important;width:100%!important;min-width:0;overflow-x:auto!important;scrollbar-width:thin}
+  & .main:not(.hidden){padding-top:112px!important}
+  & .sidebar .user-card{padding:4px 10px}
+ }
+ @media (max-width:800px){& .sidebar .nav{flex:none;overflow:visible} & .sidebar .sidebar-footer{display:none}}
+}
+}
+</style>
+<script id="design2-script">
+(function () {
+  var KEY = 'pt_design_mode', THEME = 'pt_d2_theme', root = document.documentElement;
+  var originalSetTheme = window.setReportTheme;
+  function read(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var mode = read(KEY, '1');
+  /* Design 2 keeps its own theme choice; Design 1's saved theme is never overwritten by it. */
+  window.setReportTheme = function (t) {
+    if (mode !== '2') return originalSetTheme(t);
+    write(THEME, t); window.applyReportTheme(t, false);
+    var menu = document.getElementById('rtSwitcherMenu'); if (menu) menu.classList.remove('show');
+  };
+  function apply(m) {
+    mode = m === '2' ? '2' : '1';
+    root.toggleAttribute('data-d2', mode === '2');
+    window.applyReportTheme(mode === '2' ? read(THEME, 'pharma-blue-intelligence') : read('pt_report_theme', 'modern-dark'), false);
+    document.querySelectorAll('.dsel button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.d === mode)); });
+    window.dispatchEvent(new Event('resize'));
+  }
+  function selector(extra) {
+    var el = document.createElement('div'); el.className = 'dsel ' + extra;
+    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Application design');
+    el.innerHTML = '<button type="button" data-d="1" title="Classic Application">Design 1 — Classic</button><button type="button" data-d="2" title="Modern Application">Design 2 — Modern</button>';
+    el.addEventListener('click', function (e) { var d = e.target.dataset.d; if (d) { write(KEY, d); apply(d); } });
+    return el;
+  }
+  var bar = document.querySelector('.topbar'); if (bar) bar.prepend(selector(''));
+  document.body.appendChild(selector('dsel-float'));
+  apply(mode);
+})();
+</script>
+<style>
+html[data-pbi]:not(#_):not(#__) [data-g="up"],html[data-pbi]:not(#_):not(#__) [data-g="up"] *{color:#20C878!important;-webkit-text-fill-color:#20C878!important}
+html[data-pbi]:not(#_):not(#__) [data-g="down"],html[data-pbi]:not(#_):not(#__) [data-g="down"] *{color:#FF5265!important;-webkit-text-fill-color:#FF5265!important}
+</style>
+<script>
+/* Marks growth values as up/down; colours apply only under Pharma Blue. Text and data are not changed. */
+(function () {
+    var queued = false;
+    function mark(el, dir) { if (dir) el.setAttribute('data-g', dir); else el.removeAttribute('data-g'); }
+    function scan() {
+        queued = false;
+        document.querySelectorAll('.main :is(td,th,span,div,small,b,strong,p)').forEach(function (el) {
+            if (el.childElementCount > 1) return;
+            var t = el.textContent.trim();
+            var dir = t.length < 60 && t.charAt(0) === '▲' ? 'up' : (t.length < 60 && t.charAt(0) === '▼' ? 'down' : '');
+            if (dir || el.hasAttribute('data-g')) mark(el, dir);
+        });
+        /* Growth columns that show a plain percentage without an arrow. */
+        document.querySelectorAll('.main table').forEach(function (table) {
+            var head = table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
+            if (!head) return;
+            Array.prototype.forEach.call(head.cells, function (th, i) {
+                if (!/growth/i.test(th.textContent)) return;
+                table.querySelectorAll('tbody tr').forEach(function (tr) {
+                    var td = tr.cells[i], m = td && td.textContent.trim().match(/^([+-]?)(\d[\d,.]*)%$/);
+                    if (m && parseFloat(m[2]) !== 0) mark(td, m[1] === '-' ? 'down' : 'up');
+                });
+            });
+        });
+    }
+    function queue() { if (!queued) { queued = true; setTimeout(scan, 60); } }
+    var main = document.querySelector('.main');
+    if (main) new MutationObserver(queue).observe(main, { childList: true, subtree: true, characterData: true });
+    queue();
+})();
+</script>
 </body></html>
