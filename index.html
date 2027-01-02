@@ -20071,7 +20071,7 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
   const dated=data.map(r=>({r,d:dateParts(r)})).filter(e=>e.d);
   const years=[...new Set(dated.map(e=>e.d.year))].sort((p,q)=>p-q);
   const last=years[years.length-1];
-  const lastMonth=Math.max(-1,...dated.filter(e=>e.d.year===last).map(e=>e.d.month));
+  const lastMonth=dated.reduce((m,e)=>e.d.year===last&&e.d.month>m?e.d.month:m,-1);
   const total=(y,upto)=>dated.reduce((s,e)=>e.d.year===y&&e.d.month<=upto?s+value(e.r):s,0);
   safe('ptma-waterfall',()=>{const labels=[],vals=[];
     years.slice(1).forEach(y=>{if(!years.includes(y-1))return;const upto=y===last?lastMonth:11,before=total(y-1,upto);if(before>0){labels.push(y===last&&lastMonth<11?y+' (to date)':String(y));vals.push(+((total(y,upto)/before-1)*100).toFixed(1));}});
@@ -20084,7 +20084,7 @@ body.ex-light #page-executive #ex-suite { background:#f1f6f6; color:#142e38; --e
  function growth(a,b){if(a===0)return b===0?'—':'N/A';return `${((b-a)/Math.abs(a)*100).toFixed(1)}%`;}
  function renderOneTable(id,years,series,latestMonth,latestYear){const table=document.getElementById(id);if(!table)return;if(!years.length){table.innerHTML='<tbody><tr><td>No dated sales data is available for the current dashboard filters.</td></tr></tbody>';return;}const prev=years.length>1?years[years.length-2]:null,cur=years[years.length-1];let html='<thead><tr><th>MONTH</th>'+years.map(y=>`<th>${y}</th>`).join('')+'<th>GROWTH</th></tr></thead><tbody>';for(let q=0;q<4;q++){for(let j=0;j<3;j++){const m=q*3+j;html+=`<tr><td>${MONTHS[m]}</td>`+years.map(y=>`<td>${m<=latestMonth?fmt(series[y][m]):''}</td>`).join('')+`<td>${m<=latestMonth&&prev!==null?growth(series[prev][m],series[cur][m]):'—'}</td></tr>`;}const a=q*3,b=Math.min(a+3,latestMonth+1);html+=`<tr class="ptma-quarter"><td>Q${q+1}</td>`+years.map(y=>`<td>${a<=latestMonth?fmt(series[y].slice(a,b).reduce((s,v)=>s+v,0)):''}</td>`).join('')+`<td>${a<=latestMonth&&prev!==null?growth(series[prev].slice(a,b).reduce((s,v)=>s+v,0),series[cur].slice(a,b).reduce((s,v)=>s+v,0)):'—'}</td></tr>`;}const ytd=years.map(y=>series[y].slice(0,latestMonth+1).reduce((s,v)=>s+v,0));html+=`<tr class="ptma-ytd"><td>YTD</td>`+ytd.map(fmt).map(x=>`<td>${x}</td>`).join('')+`<td>${prev!==null?growth(ytd[years.indexOf(prev)],ytd[years.indexOf(cur)]):'—'}</td></tr>`;html+=`<tr class="ptma-final"><td>YTD ${MONTHS[latestMonth]} ${latestYear}</td>`+ytd.map(x=>`<td>${fmt(x)}</td>`).join('')+`<td>${prev!==null?growth(ytd[years.indexOf(prev)],ytd[years.indexOf(cur)]):'—'}</td></tr>`;table.innerHTML=html+'</tbody>';}
  function renderMatrix(model){const years=model.years,latestYear=model.latestYear,latestMonth=model.latestMonth;if(!years.length||latestMonth<0){['ptma-unit-table','ptma-value-table'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<tbody><tr><td>No dated records are available for the current dashboard filters.</td></tr></tbody>';});const badge=document.getElementById('ptma-matrix-years');if(badge)badge.textContent='No year data';return;}renderOneTable('ptma-unit-table',years,model.unit,latestMonth,latestYear);renderOneTable('ptma-value-table',years,model.amount,latestMonth,latestYear);const badge=document.getElementById('ptma-matrix-years');if(badge)badge.textContent=years.length===1?`Available year: ${years[0]}`:`Available years: ${years[0]}–${years[years.length-1]} · Growth compares latest two years`;}
- function render(){mountCharts();mountMatrixPage();const data=getRows();const model=buildCentralModel(data);renderCharts(data,model);renderMatrix(model);window.__ptMainAnalyticsRenderVersion=(window.__ptMainAnalyticsRenderVersion||0)+1;}
+ function render(){mountCharts();mountMatrixPage();const data=getRows();const model=buildCentralModel(data);try{renderCharts(data,model);}catch(e){console.error('Dashboard charts failed',e)}renderMatrix(model);window.__ptMainAnalyticsRenderVersion=(window.__ptMainAnalyticsRenderVersion||0)+1;}
  function init(){mountCharts();mountMatrixPage();render();if(typeof window.updateAll==='function'&&!window.__ptMainAnalyticsUpdateHook){window.__ptMainAnalyticsUpdateHook=true;const old=window.updateAll;window.updateAll=function(){const result=old.apply(this,arguments);try{render()}catch(e){console.error('Additional analytics refresh failed',e)}return result;};}if(typeof window.showPage==='function'&&!window.__ptMainAnalyticsPageHook){window.__ptMainAnalyticsPageHook=true;const old=window.showPage;window.showPage=function(name){const result=old.apply(this,arguments);if(name==='dashboard'||name==='tables-matrix'){try{render();if(name==='tables-matrix')setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),0)}catch(e){console.error('Additional analytics page render failed',e)}}return result;};}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();window.refreshPTMainDashboardAdditions=render;
 })();
@@ -21124,7 +21124,7 @@ html[data-pbi]:not(#_):not(#__) [data-g="down"],html[data-pbi]:not(#_):not(#__) 
     }
     function render() {
         var page = document.getElementById('page-dashboard');
-        if (!page || typeof rawData === 'undefined' || (rawData === last && rawData.length === size)) return;
+        if (!page || !page.classList.contains('active') || typeof rawData === 'undefined' || (rawData === last && rawData.length === size)) return;
         last = rawData; size = rawData.length;
         var box = document.getElementById('sa-wrap');
         if (!box) { box = document.createElement('div'); box.id = 'sa-wrap'; page.appendChild(box); }
@@ -21397,5 +21397,389 @@ if (window.Chart && Chart.register) Chart.register({ id: 'dashPolish',
         ctx.font = '12px DM Sans, sans-serif'; ctx.globalAlpha = 0.7; ctx.fillText('Total', arc.x, arc.y + 14); ctx.restore();
     }
 });
+</script>
+<style id="analytics-polish">
+html:not(#_):not(#__) #insights-list{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important;gap:14px!important}
+html:not(#_):not(#__) #insights-list .insight-item{--k:#00C2E0;display:flex;align-items:center;gap:14px;padding:18px!important;border:1px solid var(--border)!important;border-left:4px solid var(--k)!important;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--k) 16%,var(--surface)),var(--surface))!important}
+html:not(#_):not(#__) #insights-list .insight-item::before,html:not(#_):not(#__) #insights-list .insight-item::after{content:none!important}
+#insights-list .insight-item:nth-child(3n+2){--k:#8B6CF0!important}#insights-list .insight-item:nth-child(3n){--k:#20C878!important}
+html:not(#_):not(#__) #insights-list .insight-item>:not(.insight-icon):not(.insight-text){display:none!important}
+html:not(#_):not(#__):not(#___) #an-kpis b{display:block!important;width:fit-content}
+#insights-list .insight-icon{font-size:24px;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--k) 25%,transparent)}
+#insights-list .insight-text{min-width:0}#insights-list strong{display:block;font-size:15px}#insights-list span{font-size:13px}
+html:not(#_):not(#__):not(#___) #an-kpis [data-g="up"]{color:#16A56A!important;-webkit-text-fill-color:#16A56A!important}html:not(#_):not(#__):not(#___) #an-kpis [data-g="down"]{color:#FF5265!important;-webkit-text-fill-color:#FF5265!important}
+html:not(#_):not(#__) #an-extra{grid-column:1/-1!important;margin-bottom:16px}
+#an-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px}
+#an-kpis div{padding:16px;border:1px solid var(--border);border-top:3px solid var(--k);border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 18%,var(--surface)),var(--surface))}
+#an-kpis b{display:block;font-size:22px;margin:6px 0 2px}#an-kpis small{opacity:.75}
+#an-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}
+#an-charts .card{min-width:0;margin:0}#an-charts .an-box{height:300px;position:relative}
+html:not(#_):not(#__) #page-analytics .card{border-top:3px solid #00C2E0;border-radius:18px}
+html:not(#_):not(#__) #page-analytics table tbody tr:hover td{background:rgba(0,194,224,.12)}
+html:not(#_):not(#__) #page-analytics table td:first-child{font-weight:700}
+html:not(#_):not(#__) #page-analytics [data-g],html:not(#_):not(#__) #page-analytics td .growth-positive,html:not(#_):not(#__) #page-analytics td .growth-negative{display:inline-block;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 16%,transparent)}
+html:not(#_):not(#__) #page-analytics td[data-g]{display:table-cell;border-radius:0;background:transparent}
+</style>
+<script>
+/* Analytics detail: figures and two charts from the currently filtered sales rows. Read only. */
+(function () {
+    var sig = '', ref = null, charts = [], M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function money(n) { var a = Math.abs(n); return 'Rs ' + (a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : Math.round(n)); }
+    function pct(a, b) { return b > 0 ? (a >= b ? '▲ ' : '▼ ') + Math.abs((a / b - 1) * 100).toFixed(1) + '%' : '—'; }
+    function render() {
+        var list = document.getElementById('insights-list');
+        if (!list || typeof rawData === 'undefined' || !window.Chart) return;
+        if (!list.closest('[id^="page-"]').classList.contains('active')) return;
+        var now = rawData.length + Array.prototype.map.call(document.querySelectorAll('.topbar select, .topbar input'), function (e) { return e.value; }).join('|');
+        if (now === sig && rawData === ref) return; sig = now; ref = rawData;
+        var data = typeof getBaseData === 'function' ? getBaseData() : rawData;
+        var host = document.getElementById('an-extra');
+        if (!host) {
+            host = document.createElement('div'); host.id = 'an-extra'; list.closest('.card').after(host);
+            host.innerHTML = '<div id="an-kpis"></div><div id="an-charts">' + [['Quarterly Revenue', 'Last three years side by side'], ['Seasonality', 'Average revenue for each calendar month']].map(function (c, i) {
+                return '<div class="card"><div class="card-title">' + c[0] + '</div><div class="card-sub">' + c[1] + '</div><div class="an-box"><canvas id="an-c' + i + '"></canvas></div></div>'; }).join('') + '</div>';
+        }
+        var months = {}, prod = {}, cust = {}, disc = 0, gross = 0, total = 0;
+        data.forEach(function (r) {
+            var d = String(r.invoiceDate || '').slice(0, 7), n = Number(r.netAmount) || 0;
+            if (!/^\d{4}-\d{2}$/.test(d)) return;
+            months[d] = (months[d] || 0) + n; total += n; prod[r.itemName] = (prod[r.itemName] || 0) + n; cust[r.customerName] = (cust[r.customerName] || 0) + n;
+            disc += Math.abs(Number(r.discount) || 0); gross += Number(r.grossAmount) || 0;
+        });
+        var keys = Object.keys(months).sort(); host.style.display = keys.length ? '' : 'none'; if (!keys.length) return;
+        var best = keys.reduce(function (a, b) { return months[b] > months[a] ? b : a; }), worst = keys.reduce(function (a, b) { return months[b] < months[a] ? b : a; });
+        var end = keys[keys.length - 1], year = +end.slice(0, 4), prev = keys[keys.length - 2];
+        function share(o, n) { return total ? (Object.values(o).sort(function (a, b) { return b - a; }).slice(0, n).reduce(function (s, v) { return s + v; }, 0) / total * 100).toFixed(1) + '%' : '—'; }
+        function ytd(y) { return keys.filter(function (k) { return +k.slice(0, 4) === y && k.slice(5) <= end.slice(5); }).reduce(function (s, k) { return s + months[k]; }, 0); }
+        var label = function (k) { return M[+k.slice(5) - 1] + ' ' + k.slice(0, 4); };
+        var cards = [['Average monthly revenue', money(total / keys.length), keys.length + ' months of data'], ['Best month', money(months[best]), label(best)],
+            ['Weakest month', money(months[worst]), label(worst)], ['Latest month change', prev ? pct(months[end], months[prev]) : '—', label(end) + (prev ? ' vs ' + label(prev) : '')],
+            ['Year to date growth', pct(ytd(year), ytd(year - 1)), year + ' vs same months of ' + (year - 1)], ['Top 5 products share', share(prod, 5), 'of net revenue'],
+            ['Top 10 customers share', share(cust, 10), 'of net revenue'], ['Average discount', gross ? (disc / gross * 100).toFixed(1) + '%' : '—', 'of gross sales']];
+        var colors = ['#00C2E0', '#8B6CF0', '#20C878', '#F5B13D'];
+        document.getElementById('an-kpis').innerHTML = cards.map(function (c, i) { return '<div style="--k:' + colors[i % 4] + '"><small>' + c[0] + '</small><b>' + c[1] + '</b><small>' + c[2] + '</small></div>'; }).join('');
+        var years = Array.from(new Set(keys.map(function (k) { return +k.slice(0, 4); })));
+        charts.forEach(function (c) { c.destroy(); });
+        var opts = { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return money(v); } } } } };
+        charts = [
+            new Chart(document.getElementById('an-c0'), { type: 'bar', options: opts, data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: years.slice(-3).map(function (y) {
+                return { label: String(y), data: [0, 1, 2, 3].map(function (q) { return keys.filter(function (k) { return +k.slice(0, 4) === y && Math.floor((+k.slice(5) - 1) / 3) === q; }).reduce(function (s, k) { return s + months[k]; }, 0); }) }; }) } }),
+            new Chart(document.getElementById('an-c1'), { type: 'line', options: opts, data: { labels: M, datasets: [{ label: 'Average revenue', data: M.map(function (_, i) {
+                var hit = keys.filter(function (k) { return +k.slice(5) === i + 1; }); return hit.length ? hit.reduce(function (s, k) { return s + months[k]; }, 0) / hit.length : null; }) }] } })
+        ];
+    }
+    setInterval(render, 1500);
+})();
+</script>
+<style id="matrix-polish">
+html:not(#_):not(#__) #page-tables-matrix .ptma-tables-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;align-items:start}
+html:not(#_):not(#__) #page-tables-matrix .ptma-table-block{--k:#00C2E0;min-width:0;border:1px solid color-mix(in srgb,var(--k) 40%,transparent)!important;border-top:4px solid var(--k)!important;border-radius:18px!important;overflow:hidden;background:var(--surface)!important;box-shadow:0 14px 34px rgba(0,0,0,.25)}
+html:not(#_):not(#__) #page-tables-matrix .ptma-table-block:nth-child(2){--k:#8B6CF0}
+html:not(#_):not(#__) #page-tables-matrix .ptma-table-head{padding:16px 20px!important;background:linear-gradient(110deg,color-mix(in srgb,var(--k) 28%,var(--surface)),var(--surface))!important}
+#page-tables-matrix .ptma-table-head h3{font-size:18px;margin:0}
+html:not(#_):not(#__) #page-tables-matrix .ptma-table-wrap{max-height:none;overflow:auto!important}
+html:not(#_):not(#__) #page-tables-matrix table{width:100%;border-collapse:separate;border-spacing:0;font-size:15.5px}
+html:not(#_):not(#__) #page-tables-matrix table :is(th,td){font-size:15.5px!important;padding:9px 10px!important;white-space:nowrap}
+html:not(#_):not(#__) #page-tables-matrix thead th{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--k) 30%,var(--surface))!important}
+html:not(#_):not(#__) #page-tables-matrix tbody tr>:first-child{position:sticky;left:0;z-index:2;font-weight:700;background:var(--surface)!important;border-right:2px solid var(--k)}
+html:not(#_):not(#__) #page-tables-matrix tbody td[data-heat]:not(:first-child){background:color-mix(in srgb,var(--k) var(--h),transparent)!important}
+html:not(#_):not(#__) #page-tables-matrix tbody tr:hover>*{box-shadow:inset 0 2px 0 var(--k),inset 0 -2px 0 var(--k)}
+html:not(#_):not(#__):not(#___) #page-tables-matrix td[data-g="up"]{color:#20C878!important;-webkit-text-fill-color:#20C878!important}
+html:not(#_):not(#__):not(#___) #page-tables-matrix td[data-g="down"]{color:#FF5265!important;-webkit-text-fill-color:#FF5265!important}
+html:not(#_):not(#__) #page-tables-matrix table :is(th,td) *{font-size:inherit!important}
+html:not(#_):not(#__) #page-tables-matrix thead th{font-size:14px!important}
+@media (max-width:1100px){html:not(#_):not(#__) #page-tables-matrix .ptma-tables-grid{grid-template-columns:1fr!important}}
+</style>
+<script>
+/* Heat shading: a stronger colour means a bigger number within the same table. Values are not changed. */
+(function () {
+    var timer = 0;
+    function shade() {
+        timer = 0;
+        ['ptma-unit-table', 'ptma-value-table'].forEach(function (id) {
+            var table = document.getElementById(id); if (!table) return;
+            var cells = [];
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                if (/total/i.test(tr.cells[0] ? tr.cells[0].textContent : '')) return;
+                Array.prototype.slice.call(tr.cells, 1).forEach(function (td) {
+                    var s = td.textContent.replace(/Rs|₨|[,\s]/g, '');
+                    if (/^-?\d+(\.\d+)?[KMB]?$/i.test(s)) cells.push([td, parseFloat(s) * ({ K: 1e3, M: 1e6, B: 1e9 }[s.slice(-1).toUpperCase()] || 1)]);
+                });
+            });
+            var max = Math.max.apply(null, cells.map(function (c) { return c[1]; }).concat(0));
+            cells.forEach(function (c) { if (max > 0) { c[0].setAttribute('data-heat', ''); c[0].style.setProperty('--h', Math.round(4 + 40 * Math.max(0, c[1]) / max) + '%'); } });
+        });
+    }
+    new MutationObserver(function () { if (!timer) timer = setTimeout(shade, 200); })
+        .observe(document.querySelector('.main') || document.body, { childList: true, subtree: true });
+    shade();
+})();
+</script>
+<style id="pro-features">
+#cmp{grid-column:1/-1!important;margin-bottom:16px;padding:18px}#cmp input{padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);color-scheme:dark light}
+#cmp .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+#cmp .cols,#ch .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;overflow-x:auto}
+#cmp table,#ch .cols table{table-layout:fixed;min-width:0!important}#ch .cols th:last-child,#ch .cols td:last-child{width:38%}#ch .cols :is(th,td){white-space:normal}#ch .cols{overflow:visible}#ch .cols>div{min-width:0}#ch td{overflow-wrap:anywhere}
+#ch table{width:100%;border-collapse:collapse;font-size:13px}#cmp td,#cmp th,#ch td,#ch th{padding:7px;text-align:left;border-bottom:1px solid #8884}
+#ch{position:fixed;inset:0;z-index:100001;background:#000a;display:flex;justify-content:center;align-items:center;padding:14px}
+#ch>div{width:min(900px,100%);max-height:92vh;overflow:auto;background:#0d1b38;color:#fff;border:1px solid #00C2E066;border-radius:18px;padding:20px}
+#ch .kp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}#ch .kp span{padding:10px 14px;border-radius:12px;background:#ffffff12}
+.cust-link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+@media screen and (max-width:600px){
+ html:not(#_):not(#__):not(#___) .main .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ html:not(#_):not(#__):not(#___) .main .stat-card{padding:10px 10px 44px!important}
+ html:not(#_):not(#__):not(#___) .main .stat-value{font-size:17px!important;overflow-wrap:anywhere}
+ html:not(#_):not(#__):not(#___) .main .chart-wrap{height:260px!important}
+ .main .card{padding:12px!important;overflow-x:auto}
+ #ch{padding:0}#ch>div{max-height:100vh;height:100%;border-radius:0}
+}
+</style>
+<script>
+/* Customer history and period comparison. Both only read the sales rows already loaded. */
+(function () {
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    function num(r, k) { return Number(r[k]) || 0; }
+    function qty(r) { var v = r.stock != null ? r.stock : r.units != null ? r.units : r.qty != null ? r.qty : r.quantity; return Number(String(v == null ? 0 : v).replace(/,/g, '')) || 0; }
+    function money(n) { return 'Rs ' + Math.round(n).toLocaleString('en-PK'); }
+    function table(heads, rows) { return '<table><thead><tr><th>' + heads.join('</th><th>') + '</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + r.join('</td><td>') + '</td></tr>'; }).join('') + '</tbody></table>'; }
+    function data() { return typeof rawData === 'undefined' ? [] : rawData; }
+    var names = null, namesFor = null;
+    function customers() {
+        if (namesFor !== data() || !names) { namesFor = data(); names = new Set(); namesFor.forEach(function (r) { if (r.customerName) names.add(String(r.customerName).trim()); }); }
+        return names;
+    }
+    function close() { var m = document.getElementById('ch'); if (m) m.remove(); }
+    function history(name) {
+        var rows = data().filter(function (r) { return String(r.customerName).trim() === name; });
+        var total = 0, units = 0, months = {}, products = {};
+        rows.forEach(function (r) { var n = num(r, 'netAmount'), m = String(r.invoiceDate).slice(0, 7); total += n; units += qty(r); months[m] = (months[m] || 0) + n; products[r.itemName] = (products[r.itemName] || 0) + n; });
+        var recent = rows.slice().sort(function (a, b) { return String(b.invoiceDate).localeCompare(String(a.invoiceDate)); });
+        var box = document.createElement('div'); box.id = 'ch';
+        box.innerHTML = '<div role="dialog" aria-modal="true"><button type="button" class="btn btn-ghost" style="float:right">Close</button><h2>' + esc(name) + '</h2><div class="kp"><span>Total sales<br><b>' + money(total) +
+            '</b></span><span>Units<br><b>' + units.toLocaleString() + '</b></span><span>Lines<br><b>' + rows.length + '</b></span><span>Last order<br><b>' + esc(recent[0] && recent[0].invoiceDate) + '</b></span></div><div class="cols"><div><h3>Last 12 active months</h3>' +
+            table(['Month', 'Sales'], Object.keys(months).sort().reverse().slice(0, 12).map(function (k) { return [esc(k), money(months[k])]; })) + '</div><div><h3>Top 10 products</h3>' +
+            table(['Product', 'Sales'], Object.keys(products).sort(function (a, b) { return products[b] - products[a]; }).slice(0, 10).map(function (k) { return [esc(k), money(products[k])]; })) + '</div></div><h3>Latest 20 lines</h3>' +
+            table(['Date', 'Invoice', 'Product', 'Qty', 'Net'], recent.slice(0, 20).map(function (r) { return [esc(r.invoiceDate), esc(r.invoiceId || r.invoiceNo || r.srno || ''), esc(r.itemName), qty(r), money(num(r, 'netAmount'))]; })) + '</div>';
+        box.addEventListener('click', function (e) { if (e.target === box || e.target.tagName === 'BUTTON') close(); });
+        document.body.appendChild(box);
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    /* Click any table cell that holds a customer name. */
+    document.addEventListener('click', function (e) {
+        var td = e.target.closest && e.target.closest('.main td'); if (!td || e.target.closest('button,a,input,select')) return;
+        var name = td.textContent.trim(); if (name && customers().has(name)) history(name);
+    });
+    document.addEventListener('mouseover', function (e) {
+        var td = e.target.closest && e.target.closest('.main td');
+        if (td && !td.classList.contains('cust-link') && customers().has(td.textContent.trim())) td.classList.add('cust-link');
+    });
+    function compare() {
+        var v = ['a1', 'a2', 'b1', 'b2'].map(function (i) { return document.getElementById('cmp-' + i).value; }), out = document.getElementById('cmp-out');
+        if (v.some(function (x) { return !x; }) || v[0] > v[1] || v[2] > v[3]) { out.textContent = 'Choose both periods, with the start month before the end month.'; return; }
+        var sum = [{ t: 0, u: 0, c: new Set() }, { t: 0, u: 0, c: new Set() }], dims = { itemName: {}, customerName: {}, regionName: {} };
+        (typeof getBaseData === 'function' ? getBaseData() : data()).forEach(function (r) {
+            var m = String(r.invoiceDate).slice(0, 7), n = num(r, 'netAmount');
+            [0, 1].forEach(function (p) {
+                if (m < v[p * 2] || m > v[p * 2 + 1]) return;
+                sum[p].t += n; sum[p].u += qty(r); sum[p].c.add(r.customerName);
+                for (var k in dims) { var o = dims[k][r[k]] || (dims[k][r[k]] = [0, 0]); o[p] += n; }
+            });
+        });
+        function change(a, b) { return a > 0 ? (b >= a ? '▲ ' : '▼ ') + Math.abs((b / a - 1) * 100).toFixed(1) + '%' : '—'; }
+        function movers(title, o) {
+            return '<div><h3>' + title + ': biggest changes</h3>' + table([title, 'Difference', 'Change'], Object.keys(o).sort(function (x, y) { return Math.abs(o[y][1] - o[y][0]) - Math.abs(o[x][1] - o[x][0]); }).slice(0, 5)
+                .map(function (k) { return [esc(k), money(o[k][1] - o[k][0]), change(o[k][0], o[k][1])]; })) + '</div>';
+        }
+        out.innerHTML = table(['', 'Period A', 'Period B', 'Change'], [['Net revenue', money(sum[0].t), money(sum[1].t), change(sum[0].t, sum[1].t)], ['Units', sum[0].u.toLocaleString(), sum[1].u.toLocaleString(), change(sum[0].u, sum[1].u)],
+            ['Customers', sum[0].c.size, sum[1].c.size, change(sum[0].c.size, sum[1].c.size)]]) + '<div class="cols">' + movers('Product', dims.itemName) + movers('Customer', dims.customerName) + movers('Region', dims.regionName) + '</div>';
+    }
+    var page = document.getElementById('page-analytics');
+    if (page) {
+        var box = document.createElement('div'); box.id = 'cmp'; box.className = 'card';
+        box.innerHTML = '<div class="card-title">Period Comparison</div><div class="card-sub">Compare any two month ranges</div><div class="row">Period A <input type="month" id="cmp-a1" aria-label="A from"> to <input type="month" id="cmp-a2" aria-label="A to"></div>' +
+            '<div class="row">Period B <input type="month" id="cmp-b1" aria-label="B from"> to <input type="month" id="cmp-b2" aria-label="B to"> <button type="button" class="btn btn-primary">Compare</button></div><div id="cmp-out"></div>';
+        page.appendChild(box); box.querySelector('button').addEventListener('click', compare);
+    }
+})();
+</script>
+<style id="more-panels">
+.xp{grid-column:1/-1!important;margin:16px 0;padding:18px;overflow-x:auto}.xp .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.xp table{width:100%;border-collapse:collapse;font-size:14px}.xp td,.xp th{padding:7px;text-align:left;border-bottom:1px solid #8884}
+.xp input,.xp select{padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}.xp label{margin-right:12px;display:inline-block}
+.xp .bar{height:16px;border-radius:99px;background:#8883;overflow:hidden;margin:8px 0}.xp .bar i{display:block;height:100%;background:linear-gradient(90deg,#0878E8,#00D5F5)}
+</style>
+<script>
+/* Extra page panels. They read the loaded sales rows; only viewer preferences are saved, in this browser. */
+(function () {
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    function $(i) { return document.getElementById(i); }
+    function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function money(n) { return 'Rs ' + Math.round(n).toLocaleString('en-PK'); }
+    function n(r) { return Number(r.netAmount) || 0; }
+    function ym(r) { return String(r.invoiceDate).slice(0, 7); }
+    function rows() { return typeof getBaseData === 'function' ? getBaseData() : []; }
+    function table(h, b) { return '<table><thead><tr><th>' + h.join('</th><th>') + '</th></tr></thead><tbody>' + b.map(function (r) { return '<tr><td>' + r.join('</td><td>') + '</td></tr>'; }).join('') + '</tbody></table>'; }
+    function box(title, html) { return '<div><h3>' + title + '</h3>' + html + '</div>'; }
+    function change(a, b) { return a > 0 ? (b >= a ? '▲ ' : '▼ ') + Math.abs((b / a - 1) * 100).toFixed(1) + '%' : '—'; }
+    function months(d) { var s = new Set(); d.forEach(function (r) { s.add(ym(r)); }); return Array.from(s).sort(); }
+    function group(d, key, pick) { var o = {}; d.forEach(function (r) { var k = key(r); if (!k) return; var a = o[k] || (o[k] = [0, 0]); var i = pick ? pick(r) : 0; if (i >= 0) a[i] += n(r); }); return o; }
+    function ranked(o) { return Object.keys(o).sort(function (a, b) { return o[b][0] - o[a][0]; }); }
+    function falls(d, key, cur, prev) {
+        var o = group(d, key, function (r) { var m = ym(r); return m === prev ? 0 : m === cur ? 1 : -1; });
+        return Object.keys(o).filter(function (k) { return o[k][1] < o[k][0]; }).sort(function (a, b) { return (o[b][0] - o[b][1]) - (o[a][0] - o[a][1]); }).slice(0, 5).map(function (k) { return [esc(k), change(o[k][0], o[k][1])]; });
+    }
+    function panel(page, id, title) {
+        var el = $(id); if (el) return el;
+        el = document.createElement('div'); el.id = id; el.className = 'card xp'; el.innerHTML = '<div class="card-title">' + title + '</div><div class="xb"></div>'; $(page).appendChild(el); return el;
+    }
+    function first_(o, keys) { for (var i = 0; i < keys.length; i++) if (o[keys[i]] != null && o[keys[i]] !== '') return o[keys[i]]; return ''; }
+    function qty(r) { return Number(String(first_(r, ['stock', 'units', 'qty', 'quantity'])).replace(/,/g, '')) || 0; }
+    function saveSheet(list, name) {
+        Promise.resolve(window.ensureXLSX ? window.ensureXLSX() : null).then(function () {
+            var X = window.XLSX, book = X.utils.book_new(), sheet = X.utils.json_to_sheet(list);
+            sheet['!cols'] = Object.keys(list[0] || {}).map(function (k) { return { wch: Math.max(14, k.length + 2) }; });
+            X.utils.book_append_sheet(book, sheet, 'Data'); X.writeFile(book, name);
+        }).catch(function (e) { console.error(e); alert('Excel export failed. Please try again.'); });
+    }
+    function exportLost(d, lost) {
+        var want = new Set(lost), info = new Map();
+        d.forEach(function (r) {
+            var c = r.customerName; if (!want.has(c)) return;
+            var a = info.get(c); if (!a) info.set(c, a = { row: r, first: '', last: '', sales: 0, units: 0, bonus: 0, lines: 0, inv: new Set(), items: {}, f: {} });
+            var day = String(r.invoiceDate);
+            if (!a.first || day < a.first) a.first = day;
+            if (day >= a.last) { a.last = day; a.row = r; }
+            a.sales += n(r); a.units += qty(r); a.bonus += Number(r.bonus) || 0; a.lines++;
+            var id = first_(r, ['invoiceId', 'invoiceNo', 'srno']); if (id !== '') a.inv.add(id);
+            a.items[r.itemName] = (a.items[r.itemName] || 0) + n(r);
+            ['customerCode', 'customerId', 'regionId', 'regionName', 'territory', 'city', 'province', 'country', 'bookingManId', 'bookingMan', 'deliveryManId', 'deliveryMan'].forEach(function (k) { if (!a.f[k] && r[k]) a.f[k] = r[k]; });
+        });
+        var list = lost.filter(function (c) { return info.has(c); }).map(function (c) {
+            var a = info.get(c), f = a.f, top = Object.keys(a.items).sort(function (x, y) { return a.items[y] - a.items[x]; }).slice(0, 5);
+            return { 'Customer Code': f.customerCode || f.customerId || '', 'Customer ID': f.customerId || '', 'Customer Name': c, 'Region ID': f.regionId || '', 'Region': f.regionName || '', 'Area / Territory': f.territory || '', 'City': f.city || '', 'Province': f.province || '', 'Country': f.country || '',
+                'Booking Man ID': f.bookingManId || '', 'Booking Man': f.bookingMan || '', 'Delivery Man ID': f.deliveryManId || '', 'Delivery Man': f.deliveryMan || '', 'First Order': a.first, 'Last Order': a.last,
+                'Total Net Sales': Math.round(a.sales * 100) / 100, 'Total Units': a.units, 'Total Bonus': a.bonus, 'Invoices': a.inv.size, 'Lines': a.lines, 'Top 5 Products': top.join(', ') };
+        });
+        if (!list.length) { alert('No lost customers to export.'); return; }
+        saveSheet(list, 'lost-customers.xlsx');
+    }
+    var build = {
+        'page-dashboard': function (d) {
+            var m = months(d), cur = m[m.length - 1], prev = m[m.length - 2], t = group(d, ym);
+            panel('page-dashboard', 'x-today', 'Latest Month Summary').querySelector('.xb').innerHTML = cur ? '<p><b>' + cur + ': ' + money(t[cur][0]) + '</b> ' + (prev ? change(t[prev][0], t[cur][0]) + ' vs ' + prev : '') + ' (the month may be incomplete)</p><div class="g">' +
+                box('Falling products', table(['Product', 'Change'], falls(d, function (r) { return r.itemName; }, cur, prev))) + box('Falling regions', table(['Region', 'Change'], falls(d, function (r) { return r.regionName; }, cur, prev))) + '</div>' : '';
+        },
+        'page-customers': function (d) {
+            var o = group(d, function (r) { return r.customerName; }), total = 0, run = 0, count = { A: 0, B: 0, C: 0 };
+            var k = ranked(o); k.forEach(function (x) { total += o[x][0]; });
+            var list = k.map(function (x) { var g = run < total * 0.8 ? 'A' : run < total * 0.95 ? 'B' : 'C'; run += o[x][0]; count[g]++; return [esc(x), g, money(o[x][0])]; });
+            panel('page-customers', 'x-abc', 'Customer Grading (A: first 80% of sales, B: next 15%, C: rest)').querySelector('.xb').innerHTML = '<p>A: ' + count.A + ' · B: ' + count.B + ' · C: ' + count.C + '. Top 25 shown; click a name for history.</p>' + table(['Customer', 'Grade', 'Sales'], list.slice(0, 25));
+        },
+        'page-products': function (d) {
+            var m = months(d), recent = new Set(m.slice(-3)), o = group(d.filter(function (r) { return recent.has(ym(r)); }), function (r) { return r.itemName; }), k = ranked(o);
+            var row = function (x) { return [esc(x), money(o[x][0])]; }, by = {};
+            d.forEach(function (r) { if (!recent.has(ym(r))) return; var p = by[r.itemName] || (by[r.itemName] = {}); p[r.regionName] = (p[r.regionName] || 0) + n(r); });
+            var weak = k.slice(0, 10).map(function (x) { var g = Object.keys(by[x]).sort(function (a, b) { return by[x][a] - by[x][b]; })[0]; return [esc(x), esc(g), money(by[x][g])]; });
+            panel('page-products', 'x-move', 'Product Movement (last 3 months of data)').querySelector('.xb').innerHTML = '<div class="g">' + box('Fast moving', table(['Product', 'Sales'], k.slice(0, 10).map(row))) +
+                box('Slow moving', table(['Product', 'Sales'], k.slice(-10).reverse().map(row))) + box('Weakest region of top products', table(['Product', 'Region', 'Sales'], weak)) + '</div>';
+        },
+        'page-tables-matrix': function (d) {
+            var el = panel('page-tables-matrix', 'x-matrix', 'Matrix by Company, Region or Booking Man'), b = el.querySelector('.xb');
+            if (!$('x-dim')) {
+                b.innerHTML = '<p><select id="x-dim"><option value="companyName">Company</option><option value="regionName">Region</option><option value="bookingMan">Booking Man</option></select> <button type="button" class="btn btn-primary" id="x-xls">Export Excel</button></p><div id="x-out"></div>';
+                $('x-dim').onchange = function () { build['page-tables-matrix'](rows()); };
+                $('x-xls').onclick = function () {
+                    var t = $('x-out').querySelector('table');
+                    if (!t) return;
+                    Promise.resolve(window.ensureXLSX ? window.ensureXLSX() : null).then(function () { XLSX.writeFile(XLSX.utils.table_to_book(t), 'matrix.xlsx'); }).catch(function () { alert('Excel export failed. Please try again.'); });
+                };
+            }
+            var key = $('x-dim').value, years = Array.from(new Set(months(d).map(function (m) { return m.slice(0, 4); }))).slice(-3), o = {};
+            d.forEach(function (r) { var i = years.indexOf(ym(r).slice(0, 4)); if (i < 0) return; var a = o[r[key]] || (o[r[key]] = years.map(function () { return 0; })); a[i] += n(r); });
+            var all = months(d), end = all[all.length - 1] || '', upto = end.slice(5), same = {};
+            d.forEach(function (r) { var m = ym(r), i = years.indexOf(m.slice(0, 4)); if (i < 0 || m.slice(5) > upto) return; var a = same[r[key]] || (same[r[key]] = years.map(function () { return 0; })); a[i] += n(r); });
+            var names = Object.keys(o).sort();
+            o.__total = years.map(function (y, i) { return names.reduce(function (s, k) { return s + o[k][i]; }, 0); });
+            same.__total = years.map(function (y, i) { return names.reduce(function (s, k) { return s + ((same[k] || [])[i] || 0); }, 0); });
+            function grow(k, i) {
+                var before = years[i] === end.slice(0, 4) ? (same[k] || [])[i - 1] : o[k][i - 1];
+                if (!(before > 0)) return '—';
+                var g = (o[k][i] / before - 1) * 100; return (g > 0 ? '+' : '') + g.toFixed(1) + '%';
+            }
+            var head = [$('x-dim').selectedOptions[0].text];
+            years.forEach(function (y, i) { head.push(y); if (i) head.push('Growth % ' + y); });
+            function cells(k, name) { var line = [name]; years.forEach(function (y, i) { line.push(Math.round(o[k][i]).toLocaleString('en-PK')); if (i) line.push(grow(k, i)); }); return line; }
+            $('x-out').innerHTML = table(head, names.map(function (k) { return cells(k, esc(k)); }).concat([cells('__total', '<b>TOTAL</b>')]));
+        },
+        'page-projection': function (d) {
+            var el = panel('page-projection', 'x-target', 'Monthly Target Tracker'), b = el.querySelector('.xb');
+            if (!$('x-goal')) {
+                b.innerHTML = '<p>Target for the latest month (Rs) <input id="x-goal" type="number" min="0"></p><div id="x-prog"></div>';
+                $('x-goal').value = get('pt_month_target'); $('x-goal').onchange = function () { set('pt_month_target', this.value); build['page-projection'](rows()); };
+            }
+            var m = months(d), cur = m[m.length - 1]; if (!cur) return;
+            var total = 0, day = 0; d.forEach(function (r) { if (ym(r) === cur) { total += n(r); day = Math.max(day, +String(r.invoiceDate).slice(8, 10) || 0); } });
+            var days = new Date(+cur.slice(0, 4), +cur.slice(5), 0).getDate(), goal = +$('x-goal').value, done = goal ? total / goal * 100 : 0;
+            $('x-prog').innerHTML = '<p>' + cur + ' sales: <b>' + money(total) + '</b>' + (goal ? ' · ' + done.toFixed(1) + '% of target' : '') + '</p><div class="bar"><i style="width:' + Math.min(100, done) + '%"></i></div><p>Month-end estimate: <b>' + (day ? money(total / day * days) : '—') + '</b> (simple daily average up to day ' + day + ')</p>';
+        },
+        'page-repreport': function (d) {
+            var m = months(d), cur = m[m.length - 1], o = group(d, function (r) { return r.bookingMan; }), first = {}, last = {};
+            d.forEach(function (r) { var c = r.customerName, x = ym(r); if (!first[c] || x < first[c]) first[c] = x; if (!last[c] || x > last[c]) last[c] = x; });
+            var lostBefore = m[m.length - 4], fresh = Object.keys(first).filter(function (c) { return first[c] === cur; }), lost = Object.keys(last).filter(function (c) { return lostBefore && last[c] <= lostBefore; });
+            var rb = panel('page-repreport', 'x-rep', 'Booking Man Ranking, New and Lost Customers').querySelector('.xb'); rb.innerHTML = '<div class="g">' + box('Ranking', table(['#', 'Booking man', 'Sales'], ranked(o).slice(0, 15).map(function (k, i) { return [i + 1, esc(k), money(o[k][0])]; }))) +
+                box('New in ' + cur + ' (' + fresh.length + ')', table(['Customer'], fresh.slice(0, 15).map(function (c) { return [esc(c)]; }))) + box('No order in last 3 months (' + lost.length + ')', table(['Customer', 'Last month'], lost.slice(0, 15).map(function (c) { return [esc(c), last[c]]; }))) + '</div><p><button type="button" class="btn btn-primary" id="x-lost">Export all ' + lost.length + ' lost customers to Excel</button></p>';
+            $('x-lost').onclick = function () { exportLost(d, lost); };
+        }
+    };
+    /* Sales: date range, column visibility and totals. */
+    var from = get('pt_from'), to = get('pt_to'), hidden = new Set(get('pt_cols').split(',').filter(Boolean));
+    var original = window.getFiltered;
+    if (typeof original === 'function') window.getFiltered = function () {
+        return original().filter(function (r) { var d = String(r.invoiceDate); return (!from || d >= from) && (!to || d <= to); });
+    };
+    function hideCols() {
+        var s = $('x-colcss') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'x-colcss' }));
+        s.textContent = Array.from(hidden).map(function (i) { return '#page-sales table:has(#sales-table) tr>:nth-child(' + i + '){display:none}'; }).join('');
+    }
+    function totals() {
+        var t = 0, q = 0, list = window.getFiltered(); list.forEach(function (r) { t += n(r); q += Number(String(r.stock ?? r.units ?? r.qty ?? r.quantity ?? 0).replace(/,/g, '')) || 0; });
+        $('x-total').textContent = 'Total of ' + list.length.toLocaleString() + ' rows: ' + money(t) + ' · Units ' + q.toLocaleString();
+    }
+    build['page-sales'] = function () {
+        var el = panel('page-sales', 'x-sales', 'Date Range, Columns and Totals'), b = el.querySelector('.xb'), body = $('sales-table');
+        if (!$('x-from') && body) {
+            var heads = body.closest('table').querySelectorAll('thead th');
+            b.innerHTML = '<p>From <input type="date" id="x-from"> To <input type="date" id="x-to"></p><p>' + Array.from(heads).map(function (h, i) { return '<label><input type="checkbox" data-col="' + (i + 1) + '"' + (hidden.has(String(i + 1)) ? '' : ' checked') + '> ' + esc(h.textContent) + '</label>'; }).join('') + '</p><b id="x-total"></b>';
+            $('x-from').value = from; $('x-to').value = to;
+            b.onchange = function (e) {
+                var c = e.target.dataset.col;
+                if (c) { hidden[e.target.checked ? 'delete' : 'add'](c); set('pt_cols', Array.from(hidden).join(',')); hideCols(); return; }
+                from = $('x-from').value; to = $('x-to').value; set('pt_from', from); set('pt_to', to);
+                if (typeof onSalesFilterChange === 'function') onSalesFilterChange(); totals();
+            };
+            $('page-sales').insertBefore(el, $('page-sales').children[1] || null);
+        }
+        if ($('x-total')) totals();
+    };
+    /* Settings: defaults for this browser. */
+    build['page-settings'] = function () {
+        var el = panel('page-settings', 'x-pref', 'My Default View'), b = el.querySelector('.xb'); if ($('x-design')) return;
+        b.innerHTML = '<p>Design <select id="x-design"><option value="1">Classic</option><option value="2">Modern</option></select> Theme <select id="x-theme"><option value="modern-dark">Modern Dark</option><option value="light-clean">Light Clean</option><option value="gradient-card">Gradient</option><option value="pharma-blue-intelligence">Pharma Blue</option></select></p><p>Sales date range from <input type="date" id="x-df"> to <input type="date" id="x-dt"></p><button type="button" class="btn btn-primary">Save</button> <span id="x-ok"></span>';
+        var two = get('pt_design_mode') === '2'; $('x-design').value = two ? '2' : '1'; $('x-theme').value = get(two ? 'pt_d2_theme' : 'pt_report_theme') || (two ? 'pharma-blue-intelligence' : 'modern-dark'); $('x-df').value = from; $('x-dt').value = to;
+        b.querySelector('button').onclick = function () {
+            var d = $('x-design').value; set('pt_design_mode', d); set(d === '2' ? 'pt_d2_theme' : 'pt_report_theme', $('x-theme').value);
+            from = $('x-df').value; to = $('x-dt').value; set('pt_from', from); set('pt_to', to); $('x-ok').textContent = 'Saved. Reload the page to apply.';
+        };
+    };
+    var seen = '';
+    setInterval(function () {
+        var page = document.querySelector('.main:not(.hidden) [id^="page-"].active'); if (!page || !build[page.id] || typeof rawData === 'undefined') return;
+        var now = page.id + rawData.length + Array.prototype.map.call(document.querySelectorAll('.topbar select,.topbar input'), function (e) { return e.value; }).join('|');
+        if (now === seen) return; seen = now;
+        try { build[page.id](rows()); } catch (e) { console.error('Panel failed', page.id, e); }
+    }, 800);
+    hideCols();
+})();
 </script>
 </body></html>
